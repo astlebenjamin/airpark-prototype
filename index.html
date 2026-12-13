@@ -1,0 +1,1955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"/>
+<title>AirPark – Interactive App Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{
+  --navy:#0F2040;
+  --navy-mid:#1B3461;
+  --navy-light:#E8EEF8;
+  --blue:#2563EB;
+  --blue-light:#DBEAFE;
+  --amber:#F59E0B;
+  --amber-dark:#D97706;
+  --amber-light:#FEF3C7;
+  --success:#10B981;
+  --success-light:#D1FAE5;
+  --danger:#EF4444;
+  --bg:#F4F6F9;
+  --card:#FFFFFF;
+  --title:#0F2040;
+  --body:#4B5563;
+  --muted:#9CA3AF;
+  --border:#E2E8F0;
+  --sh-sm:0 1px 3px rgba(15,32,64,.06),0 1px 2px rgba(15,32,64,.04);
+  --sh:0 4px 16px rgba(15,32,64,.08),0 1px 4px rgba(15,32,64,.04);
+  --sh-lg:0 28px 70px rgba(0,0,0,.45),0 8px 24px rgba(0,0,0,.25);
+  --r:14px;--r-sm:10px;
+}
+
+body{
+  font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,sans-serif;
+  background:radial-gradient(circle at 20% 20%,#172a4d 0%,#0b162a 55%,#070e1c 100%);
+  min-height:100vh;
+  display:flex;align-items:center;justify-content:center;
+  padding:20px 14px;
+  color:var(--title);
+  overflow-x:hidden;
+}
+
+/* ── REALISTIC IPHONE FRAME (390 x 844) ── */
+.phone{
+  width:390px;max-width:100%;height:844px;max-height:calc(100vh - 36px);min-height:660px;
+  background:var(--bg);
+  border-radius:50px;
+  box-shadow:0 0 0 10px #0c1628,0 0 0 12px #22385e,var(--sh-lg);
+  overflow:hidden;display:flex;flex-direction:column;
+  position:relative;
+}
+@media(max-width:430px){
+  body{padding:0;background:var(--bg);}
+  .phone{width:100vw;height:100vh;max-height:100vh;border-radius:0;box-shadow:none;}
+}
+
+/* Status Bar */
+.sb{
+  background:var(--navy);
+  padding:13px 26px 9px;
+  display:flex;align-items:center;justify-content:space-between;
+  flex-shrink:0;z-index:40;transition:background .2s,color .2s;
+}
+.sb.light{background:#FFFFFF;}
+.sb.light .sb-time,.sb.light .sb-icons svg{color:var(--navy);}
+.sb-time{font-size:14.5px;font-weight:700;color:#fff;letter-spacing:-.2px;}
+.sb-notch{width:96px;height:24px;background:#070e1a;border-radius:100px;position:absolute;left:50%;transform:translateX(-50%);top:8px;z-index:45;}
+.sb-icons{display:flex;align-items:center;gap:6px;}
+.sb-icons svg{width:15px;height:15px;color:#fff;}
+
+/* ── VIEWPORT & SCREENS ── */
+.viewport{flex:1;position:relative;overflow:hidden;display:flex;flex-direction:column;min-height:0;}
+.screen{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;
+  background:var(--bg);
+  opacity:0;pointer-events:none;
+  transform:translateX(18px);
+  transition:opacity .24s cubic-bezier(.4,0,.2,1),transform .24s cubic-bezier(.4,0,.2,1);
+  z-index:1;
+}
+.screen.active{opacity:1;pointer-events:all;transform:translateX(0);z-index:5;}
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+.scroll::-webkit-scrollbar{display:none;}
+
+/* ── BOTTOM NAVIGATION (4 PRIORITY TABS: HOME, TRIPS, VEHICLES, PROFILE) ── */
+.bnav{
+  background:#FFFFFF;border-top:1px solid var(--border);
+  padding:8px 8px 20px;display:flex;justify-content:space-around;align-items:center;
+  flex-shrink:0;z-index:30;box-shadow:0 -4px 16px rgba(15,32,64,.04);
+}
+.bn-item{
+  border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;
+  color:var(--muted);font-family:'Plus Jakarta Sans',sans-serif;font-size:10.5px;font-weight:600;
+  cursor:pointer;padding:4px 14px;border-radius:10px;transition:color .18s;position:relative;
+}
+.bn-item svg{width:21px;height:21px;stroke-width:2;transition:transform .18s;}
+.bn-item.on{color:var(--blue);}
+.bn-item.on svg{transform:translateY(-1px);}
+
+@keyframes pulseGreen{0%,100%{box-shadow:0 0 0 0 rgba(16,185,129,.6);}50%{box-shadow:0 0 0 5px rgba(16,185,129,0);}}
+
+/* ── SHARED UI ── */
+.app-bar{
+  background:var(--navy);padding:10px 18px 14px;
+  display:flex;align-items:center;gap:10px;flex-shrink:0;
+}
+.icon-btn{
+  width:36px;height:36px;border-radius:50%;
+  background:rgba(255,255,255,.12);border:none;color:#fff;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;transition:background .18s,transform .14s;flex-shrink:0;
+}
+.icon-btn:hover{background:rgba(255,255,255,.22);}
+.icon-btn:active{transform:scale(.94);}
+.icon-btn svg{width:18px;height:18px;}
+.ab-text{flex:1;min-width:0;}
+.ab-title{font-size:16px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ab-sub{font-size:11.5px;color:rgba(255,255,255,.62);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+.card{background:#fff;border-radius:var(--r);border:1.5px solid var(--border);box-shadow:var(--sh-sm);}
+.btn{
+  width:100%;border:none;border-radius:12px;padding:14px 16px;
+  font-family:'Plus Jakarta Sans',sans-serif;font-size:14.5px;font-weight:700;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;
+  transition:all .18s;letter-spacing:.1px;
+}
+.btn:active{transform:scale(.98);}
+.btn-navy{background:var(--navy);color:#fff;}
+.btn-navy:hover{background:var(--navy-mid);}
+.btn-blue{background:var(--blue);color:#fff;}
+.btn-amber{background:var(--amber);color:var(--navy);}
+.btn-amber:hover{background:var(--amber-dark);color:#fff;}
+.btn-success{background:var(--success);color:#fff;}
+.btn-outline{background:#fff;border:1.5px solid var(--border);color:var(--title);}
+.btn-outline:hover{border-color:var(--blue);color:var(--blue);background:#F8FAFF;}
+.btn-sm{padding:9px 13px;font-size:12.5px;border-radius:9px;width:auto;}
+
+.badge{display:inline-flex;align-items:center;gap:4px;border-radius:100px;padding:3px 9px;font-size:11px;font-weight:700;white-space:nowrap;}
+.badge-amber{background:var(--amber-light);color:var(--amber-dark);}
+.badge-amber-solid{background:var(--amber);color:var(--navy);}
+.badge-blue{background:var(--blue-light);color:var(--blue);}
+.badge-navy{background:var(--navy);color:#fff;}
+.badge-green{background:var(--success-light);color:#065F46;}
+.badge-gray{background:#F3F4F6;color:#4B5563;}
+
+.foot{background:#fff;border-top:1px solid var(--border);padding:12px 18px 22px;flex-shrink:0;display:flex;flex-direction:column;gap:8px;z-index:20;}
+.row{display:flex;align-items:center;gap:8px;}
+.row-sb{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.col{display:flex;flex-direction:column;gap:2px;}
+.f1{flex:1;min-width:0;}
+.sec-h{font-size:14.5px;font-weight:800;color:var(--title);letter-spacing:-.2px;}
+.sec-sub{font-size:12px;color:var(--muted);}
+
+/* ── HOME SCREEN ── */
+.home-hero{
+  background:linear-gradient(175deg,var(--navy) 0%,#1B3461 100%);
+  padding:8px 18px 28px;position:relative;overflow:hidden;flex-shrink:0;
+}
+.home-hero::before{
+  content:'';position:absolute;width:220px;height:220px;border-radius:50%;
+  background:radial-gradient(circle,rgba(37,99,235,.28) 0%,transparent 70%);
+  top:-70px;right:-60px;pointer-events:none;
+}
+.brand-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;position:relative;z-index:2;}
+.brand{display:flex;align-items:center;gap:8px;}
+.brand-mark{width:32px;height:32px;border-radius:9px;background:var(--amber);display:flex;align-items:center;justify-content:center;color:var(--navy);}
+.brand-name{font-size:18px;font-weight:800;color:#fff;letter-spacing:-.5px;}
+.brand-name span{color:var(--amber);}
+
+.live-trip-card{
+  margin:14px 0 0;
+  background:rgba(255,255,255,.1);backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,.18);border-radius:14px;
+  padding:11px 13px;display:flex;align-items:center;gap:11px;
+  cursor:pointer;transition:background .18s;position:relative;z-index:2;
+}
+.live-trip-card:hover{background:rgba(255,255,255,.16);}
+.lt-ic{
+  width:36px;height:36px;border-radius:10px;background:rgba(16,185,129,.2);
+  border:1px solid rgba(16,185,129,.4);display:flex;align-items:center;justify-content:center;
+  color:#34D399;flex-shrink:0;position:relative;
+}
+.lt-dot{position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:var(--success);border:2px solid var(--navy);animation:pulseGreen 2s infinite;}
+
+.search-card{
+  background:#fff;border-radius:18px;
+  box-shadow:0 10px 30px rgba(15,32,64,.13),0 2px 6px rgba(15,32,64,.05);
+  margin:-16px 16px 0;position:relative;z-index:10;border:1px solid rgba(226,232,240,.85);
+}
+.stabs{display:flex;border-bottom:1px solid var(--border);padding:4px 4px 0;}
+.stab{
+  flex:1;padding:11px 8px;border:none;background:transparent;
+  font-family:'Plus Jakarta Sans',sans-serif;font-size:12.5px;font-weight:700;
+  color:var(--muted);cursor:pointer;border-bottom:2.5px solid transparent;
+  display:flex;align-items:center;justify-content:center;gap:6px;transition:all .18s;
+}
+.stab.on{color:var(--navy);border-bottom-color:var(--blue);}
+.stab.on-amber{color:var(--amber-dark);border-bottom-color:var(--amber);}
+.search-body{padding:14px;}
+
+.af-wrap{position:relative;margin-bottom:10px;}
+.af-field{
+  width:100%;border:1.5px solid var(--border);border-radius:11px;
+  padding:12px 12px 12px 40px;font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:13.5px;font-weight:600;color:var(--title);background:#F8FAFC;outline:none;transition:all .18s;
+}
+.af-field:focus{border-color:var(--blue);background:#fff;box-shadow:0 0 0 3px var(--blue-light);}
+.af-icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--blue);pointer-events:none;}
+.ac-drop{
+  position:absolute;top:calc(100% + 5px);left:0;right:0;
+  background:#fff;border:1.5px solid var(--border);border-radius:13px;
+  box-shadow:0 16px 40px rgba(15,32,64,.18);z-index:60;overflow:hidden;display:none;
+}
+.ac-drop.open{display:block;}
+.ac-head{padding:8px 13px 5px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);background:#F8FAFC;}
+.ac-item{display:flex;align-items:center;gap:10px;padding:10px 13px;cursor:pointer;border-top:1px solid var(--border);transition:background .14s;}
+.ac-item:hover{background:var(--blue-light);}
+.ac-code{width:38px;height:38px;border-radius:9px;background:var(--navy);color:#fff;font-size:11.5px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+
+.date-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
+.date-box{border:1.5px solid var(--border);border-radius:11px;padding:9px 11px;cursor:pointer;background:#F8FAFC;transition:all .18s;}
+.date-box:hover{border-color:var(--blue);background:#fff;}
+.db-lbl{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:2px;}
+.db-val{font-size:13px;font-weight:700;color:var(--title);}
+.db-time{font-size:11px;color:var(--body);margin-top:1px;}
+
+/* Popular Airports Photo Carousel */
+.hscroll{display:flex;gap:10px;overflow-x:auto;padding:0 16px;scrollbar-width:none;}
+.hscroll::-webkit-scrollbar{display:none;}
+.ap-card{
+  width:152px;height:116px;border-radius:14px;overflow:hidden;position:relative;
+  flex-shrink:0;cursor:pointer;background:linear-gradient(135deg,#1B3461,#0F2040);
+  box-shadow:var(--sh-sm);transition:transform .16s;
+}
+.ap-card:active{transform:scale(.98);}
+.ap-card img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s;}
+.ap-card:hover img{transform:scale(1.06);}
+.ap-overlay{
+  position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(15,32,64,.08) 0%,rgba(15,32,64,.88) 100%);
+  padding:10px;display:flex;flex-direction:column;justify-content:space-between;
+}
+
+.trust-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:16px 16px 4px;}
+.trust-item{display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;}
+.trust-ic{width:34px;height:34px;border-radius:10px;background:var(--navy-light);color:var(--navy);display:flex;align-items:center;justify-content:center;}
+.trust-ic svg{width:17px;height:17px;}
+.trust-lbl{font-size:10px;font-weight:600;color:var(--body);line-height:1.25;}
+
+.valet-how{
+  margin:14px 16px 22px;background:linear-gradient(135deg,#0F2040 0%,#1B3461 100%);
+  border-radius:16px;padding:15px;border:1.5px solid rgba(245,158,11,.35);
+}
+.vf-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0;}
+.vf-step{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:8px 7px;text-align:center;}
+.vf-num{width:20px;height:20px;border-radius:50%;background:var(--amber);color:var(--navy);font-size:10.5px;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 5px;}
+.vf-txt{font-size:10.5px;font-weight:600;color:rgba(255,255,255,.9);line-height:1.25;}
+
+/* ── RESULTS SCREEN ── */
+.s2-head{background:var(--navy);padding:8px 16px 14px;flex-shrink:0;}
+.s2-sum{
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);
+  border-radius:11px;padding:9px 12px;display:flex;align-items:center;gap:9px;cursor:pointer;margin-top:8px;
+}
+.filter-row{padding:10px 16px 6px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex-shrink:0;background:var(--bg);}
+.filter-row::-webkit-scrollbar{display:none;}
+.fchip{
+  display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--border);
+  border-radius:100px;padding:6px 12px;background:#fff;
+  font-family:'Plus Jakarta Sans',sans-serif;font-size:12px;font-weight:600;color:var(--body);
+  cursor:pointer;white-space:nowrap;transition:all .16s;flex-shrink:0;
+}
+.fchip.on{background:var(--navy);border-color:var(--navy);color:#fff;}
+.fchip.on-amber{background:var(--amber);border-color:var(--amber);color:var(--navy);font-weight:700;}
+.fchip.non-click{cursor:default;}
+
+/* Compact Single-Row Valet Strip (~52px) */
+.valet-strip{
+  margin:0 16px 10px;height:52px;
+  background:linear-gradient(90deg,#0F2040 0%,#1B3461 100%);
+  border:1.5px solid rgba(245,158,11,.45);border-radius:12px;
+  padding:0 12px;display:flex;align-items:center;gap:10px;cursor:pointer;
+  box-shadow:var(--sh-sm);transition:border-color .18s;
+}
+.valet-strip:hover{border-color:var(--amber);}
+
+.lot-card{background:#fff;border-radius:15px;border:1.5px solid var(--border);box-shadow:var(--sh-sm);overflow:hidden;cursor:pointer;transition:all .18s;}
+.lot-card:hover{border-color:#93C5FD;box-shadow:var(--sh);}
+.lot-card.valet-hl{border-color:rgba(245,158,11,.45);}
+.lot-img-wrap{
+  height:112px;position:relative;overflow:hidden;
+  background:linear-gradient(135deg,#1B3461 0%,#0F2040 100%);
+}
+.lot-img-wrap img{width:100%;height:100%;object-fit:cover;display:block;position:relative;z-index:1;}
+.lot-img-grad{position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,32,64,.12) 0%,rgba(15,32,64,.76) 100%);z-index:2;}
+.lot-price-foot{display:flex;align-items:center;justify-content:space-between;padding:10px 13px;background:#F8FAFC;border-top:1px solid var(--border);}
+
+/* Trip Card Header Image */
+.trip-img-head{
+  height:104px;position:relative;overflow:hidden;
+  background:linear-gradient(135deg,#1B3461 0%,#0F2040 100%);
+}
+.trip-img-head img{width:100%;height:100%;object-fit:cover;display:block;}
+.trip-img-grad{
+  position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(15,32,64,.55) 0%,rgba(15,32,64,.15) 50%,rgba(15,32,64,.72) 100%);
+}
+
+/* ── LOT DETAILS HERO (210px, NEVER BLANK) ── */
+.ld-hero{
+  height:210px;position:relative;overflow:hidden;flex-shrink:0;
+  background:linear-gradient(135deg,#1e3a5f 0%,#0f2040 100%);
+}
+.ld-hero-fallback{position:absolute;inset:0;z-index:0;opacity:.35;}
+.ld-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;display:block;}
+.ld-grad{position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,32,64,.42) 0%,rgba(15,32,64,.1) 38%,rgba(15,32,64,.9) 100%);z-index:2;}
+.ld-top-btn{
+  position:absolute;top:12px;width:36px;height:36px;border-radius:50%;
+  background:rgba(15,32,64,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  border:1px solid rgba(255,255,255,.18);color:#fff;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:5;
+}
+
+.pt-option{
+  background:#fff;border-radius:13px;border:1.5px solid var(--border);
+  padding:12px 13px;cursor:pointer;transition:all .18s;margin-bottom:9px;
+  display:flex;align-items:center;gap:11px;
+}
+.pt-option.sel{border-color:var(--blue);background:#EFF6FF;box-shadow:0 0 0 2px var(--blue-light);}
+.pt-option.sel-amber{border-color:var(--amber);background:#FFFBEB;box-shadow:0 0 0 2px var(--amber-light);}
+.pt-radio{width:19px;height:19px;border-radius:50%;border:2px solid #CBD5E1;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.pt-option.sel .pt-radio{border-color:var(--blue);background:var(--blue);}
+.pt-option.sel-amber .pt-radio{border-color:var(--amber);background:var(--amber);}
+.pt-radio-dot{width:7px;height:7px;border-radius:50%;background:#fff;opacity:0;}
+.pt-option.sel .pt-radio-dot,.pt-option.sel-amber .pt-radio-dot{opacity:1;}
+
+/* ── CHECKOUT (EXPRESS, NO STEPPER) ── */
+.co-summary{background:var(--navy);padding:14px 18px;color:#fff;}
+.pay-opt{
+  display:flex;align-items:center;gap:11px;padding:11px 12px;
+  border:1.5px solid var(--border);border-radius:12px;background:#fff;
+  cursor:pointer;transition:all .16s;margin-bottom:8px;
+}
+.pay-opt.on{border-color:var(--blue);background:#EFF6FF;}
+
+/* Toggle Switch */
+.switch{
+  width:42px;height:24px;border-radius:100px;background:#CBD5E1;position:relative;
+  cursor:pointer;transition:background .2s;flex-shrink:0;border:none;
+}
+.switch.on{background:var(--success);}
+.switch::after{
+  content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;
+  border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s;
+}
+.switch.on::after{transform:translateX(18px);}
+
+/* ── DAY-OF-TRAVEL (LIVE PASS SCREEN) ── */
+.stage-bar{background:var(--navy-mid);padding:8px 12px;display:flex;gap:4px;align-items:center;flex-shrink:0;}
+.st-pill{
+  flex:1;text-align:center;font-size:10px;font-weight:700;padding:5px 3px;border-radius:100px;
+  color:rgba(255,255,255,.5);transition:all .2s;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.st-pill.done{color:#34D399;background:rgba(16,185,129,.16);}
+.st-pill.curr{color:var(--navy);background:var(--amber);}
+
+.live-map{height:180px;background:#E2ECF8;position:relative;overflow:hidden;border-bottom:1.5px solid var(--border);flex-shrink:0;}
+.route-anim{stroke-dasharray:8 6;animation:dashMove 1.4s linear infinite;}
+@keyframes dashMove{to{stroke-dashoffset:-28;}}
+.user-pulse{animation:userPulse 2s infinite;}
+@keyframes userPulse{0%,100%{box-shadow:0 0 0 0 rgba(37,99,235,.55);}50%{box-shadow:0 0 0 10px rgba(37,99,235,0);}}
+
+.garage-wrap{background:#fff;border-radius:14px;border:1.5px solid var(--border);padding:13px;box-shadow:var(--sh-sm);}
+.lvl-tabs{display:flex;gap:6px;margin-bottom:10px;}
+.lvl-btn{border:1.5px solid var(--border);background:#F8FAFC;color:var(--body);font-family:'Plus Jakarta Sans',sans-serif;font-size:11.5px;font-weight:700;padding:5px 12px;border-radius:100px;cursor:pointer;}
+.lvl-btn.on{background:var(--navy);border-color:var(--navy);color:#fff;}
+.bay-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;background:#F1F5F9;padding:10px;border-radius:10px;}
+.bay{height:28px;border-radius:5px;background:#CBD5E1;display:flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:700;color:#64748B;}
+.bay.free{background:#fff;border:1px dashed #94A3B8;color:#94A3B8;}
+.bay.mine{background:var(--blue);color:#fff;box-shadow:0 0 0 2px var(--blue-light);position:relative;}
+.bay.mine::after{content:'';position:absolute;top:3px;right:3px;width:5px;height:5px;border-radius:50%;background:var(--amber);}
+
+.tl-steps{display:flex;align-items:flex-start;justify-content:space-between;position:relative;}
+.tl-step{display:flex;flex-direction:column;align-items:center;gap:5px;flex:1;position:relative;z-index:1;}
+.tl-dot{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid var(--border);background:#fff;color:var(--muted);font-size:11px;font-weight:700;}
+.tl-dot.done{background:var(--success);border-color:var(--success);color:#fff;}
+.tl-dot.curr{background:var(--blue);border-color:var(--blue);color:#fff;animation:userPulse 2s infinite;}
+.tl-conn{position:absolute;top:14px;left:calc(50% + 14px);right:calc(-50% + 14px);height:2px;background:var(--border);z-index:0;}
+.tl-conn.done{background:var(--success);}
+.tl-step:last-child .tl-conn{display:none;}
+.tl-lbl{font-size:9.5px;font-weight:600;color:var(--muted);text-align:center;line-height:1.25;}
+.tl-lbl.on{color:var(--title);font-weight:700;}
+
+/* ── REDESIGNED PROFILE SCREEN ── */
+.prof-screen{background:#FFFFFF;}
+.prof-header{padding:12px 20px 14px;background:#FFFFFF;}
+.prof-title{font-size:26px;font-weight:800;color:var(--navy);letter-spacing:-.5px;}
+.prof-user-card{
+  margin:0 18px 14px;background:#FFFFFF;border-radius:18px;
+  border:1px solid var(--border);padding:16px;
+  box-shadow:0 6px 22px rgba(15,32,64,.06);
+  display:flex;align-items:center;gap:14px;cursor:pointer;transition:transform .15s;
+}
+.prof-user-card:active{transform:scale(.99);}
+.prof-avatar-ring{
+  width:52px;height:52px;border-radius:50%;
+  border:2.5px solid var(--blue);background:#EFF6FF;color:var(--blue);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.prof-menu{padding:0 18px 24px;}
+.pm-row{
+  display:flex;align-items:center;gap:14px;padding:15px 4px;
+  border-bottom:1px solid #F1F5F9;cursor:pointer;transition:background .14s;
+}
+.pm-row:last-child{border-bottom:none;}
+.pm-row:active{background:#F8FAFC;}
+.pm-ic{color:#475569;display:flex;align-items:center;justify-content:center;width:22px;height:22px;flex-shrink:0;}
+.pm-ic svg{width:20px;height:20px;stroke-width:1.9;}
+.pm-title{font-size:14.5px;font-weight:600;color:var(--title);flex:1;}
+.pm-meta{font-size:12px;font-weight:600;color:var(--muted);}
+.pm-chev{color:#94A3B8;width:16px;height:16px;flex-shrink:0;}
+
+/* ── BOTTOM SHEET & TOAST ── */
+.sheet-backdrop{
+  position:absolute;inset:0;background:rgba(15,32,64,.55);backdrop-filter:blur(3px);
+  z-index:80;opacity:0;pointer-events:none;transition:opacity .22s;display:flex;align-items:flex-end;
+}
+.sheet-backdrop.open{opacity:1;pointer-events:all;}
+.sheet{
+  width:100%;background:#fff;border-radius:22px 22px 0 0;padding:12px 18px 26px;
+  transform:translateY(100%);transition:transform .26s cubic-bezier(.22,1,.36,1);
+  max-height:84%;overflow-y:auto;
+}
+.sheet-backdrop.open .sheet{transform:translateY(0);}
+.sheet-handle{width:38px;height:4px;border-radius:100px;background:#CBD5E1;margin:0 auto 14px;}
+
+.toast{
+  position:absolute;top:54px;left:16px;right:16px;
+  background:var(--navy);color:#fff;border-radius:12px;padding:11px 14px;
+  box-shadow:0 12px 30px rgba(15,32,64,.3);border:1px solid rgba(255,255,255,.15);
+  display:flex;align-items:center;gap:9px;font-size:12.5px;font-weight:600;
+  z-index:100;opacity:0;transform:translateY(-14px);pointer-events:none;transition:all .24s;
+}
+.toast.show{opacity:1;transform:translateY(0);}
+
+.ifield{
+  width:100%;border:1.5px solid var(--border);border-radius:10px;
+  padding:11px 12px;font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:13.5px;color:var(--title);background:#fff;outline:none;
+}
+.ifield:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-light);}
+.mtab-row{display:flex;gap:6px;background:var(--bg);padding:4px;border-radius:10px;margin-bottom:12px;}
+.mtab{flex:1;border:none;background:transparent;padding:8px;border-radius:7px;font-family:'Plus Jakarta Sans',sans-serif;font-size:12px;font-weight:700;color:var(--body);cursor:pointer;}
+.mtab.on{background:var(--navy);color:#fff;}
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <!-- STATUS BAR -->
+  <div class="sb" id="statusBar">
+    <span class="sb-time">9:41</span>
+    <div class="sb-notch"></div>
+    <div class="sb-icons">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 20h.01M7 20v-4M12 20v-8M17 20V8M22 20V4"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg>
+      <svg viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="6" width="17" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4.5" y="8.5" width="11" height="7" rx="1"/><path d="M21 10v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#34D399" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+    <span id="toastMsg">Done</span>
+  </div>
+
+  <!-- VIEWPORT -->
+  <div class="viewport">
+
+    <!-- ════════════════════════════════════════
+         TAB 1: HOME (TRAVEL HUB)
+    ════════════════════════════════════════ -->
+    <div class="screen active" id="scr-home">
+      <div class="scroll">
+        <div class="home-hero">
+          <div class="brand-row">
+            <div class="brand">
+              <div class="brand-mark">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
+              </div>
+              <div class="brand-name">Air<span>Park</span></div>
+            </div>
+            <button class="icon-btn" onclick="openNotifications()" aria-label="Notifications" style="position:relative;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span style="position:absolute;top:7px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--amber);border:1.5px solid var(--navy);"></span>
+            </button>
+          </div>
+          <div style="font-size:12px;color:rgba(255,255,255,.68);margin-bottom:2px;">Good morning, Alex</div>
+          <div style="font-size:22px;font-weight:800;color:#fff;letter-spacing:-.4px;">Where are you flying?</div>
+
+          <!-- Compact Live Active Trip Widget -->
+          <div class="live-trip-card" id="homeLiveTrip" onclick="openLivePass()">
+            <div class="lt-ic">
+              <div class="lt-dot"></div>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
+            </div>
+            <div class="col f1">
+              <div class="row" style="gap:6px;">
+                <span style="font-size:12px;font-weight:700;color:#fff;" id="homeTripTitle">LAX Curbside Valet</span>
+                <span class="badge badge-amber-solid" style="font-size:9.5px;padding:1px 6px;" id="homeTripStatus">Active</span>
+              </div>
+              <div style="font-size:11px;color:rgba(255,255,255,.7);" id="homeTripSub">Terminal 1 · Toyota Camry · LKJ 4492</div>
+            </div>
+            <div style="background:#fff;color:var(--navy);font-size:11px;font-weight:800;padding:6px 10px;border-radius:8px;">Open Pass</div>
+          </div>
+        </div>
+
+        <!-- SEARCH CARD -->
+        <div class="search-card">
+          <div class="stabs">
+            <button class="stab on" id="stabAll" onclick="setHomeMode('all')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/></svg>
+              All Parking
+            </button>
+            <button class="stab" id="stabValet" onclick="setHomeMode('valet')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              Curbside Valet
+            </button>
+          </div>
+          <div class="search-body">
+            <div class="af-wrap">
+              <svg class="af-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input class="af-field" id="airportInput" value="Los Angeles (LAX)" placeholder="Search airport or code..." autocomplete="off"
+                onfocus="openAC()" oninput="filterAC(this.value)" onblur="setTimeout(closeAC,180)"/>
+              <div class="ac-drop" id="acDrop"></div>
+            </div>
+
+            <div class="date-grid" onclick="openDateSheet()">
+              <div class="date-box">
+                <div class="db-lbl">Drop-off</div>
+                <div class="db-val" id="homeInDate">Thu, Mar 5</div>
+                <div class="db-time">12:00 PM</div>
+              </div>
+              <div class="date-box">
+                <div class="db-lbl">Pick-up</div>
+                <div class="db-val" id="homeOutDate">Mon, Mar 9</div>
+                <div class="db-time" id="homeDaysLbl">12:00 PM · 4 days</div>
+              </div>
+            </div>
+
+            <button class="btn btn-navy" id="homeSearchBtn" onclick="executeSearch()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              Search Parking
+            </button>
+          </div>
+        </div>
+
+        <!-- POPULAR AIRPORTS PHOTO CAROUSEL -->
+        <div class="row-sb" style="padding:18px 16px 10px;">
+          <div class="sec-h">Popular Airports</div>
+          <span style="font-size:12px;font-weight:700;color:var(--blue);cursor:pointer;" onclick="openAC()">Quick rebook</span>
+        </div>
+        <div class="hscroll">
+          <div class="ap-card" onclick="quickAirport('Los Angeles (LAX)')">
+            <img src="https://images.unsplash.com/photo-1534190760961-74e8c1c5c3da?auto=format&fit=crop&w=500&q=80" alt="Los Angeles" onerror="this.style.display='none'"/>
+            <div class="ap-overlay">
+              <div><span class="badge badge-amber-solid" style="font-size:10px;padding:2px 8px;">LAX</span></div>
+              <div>
+                <div style="font-size:13.5px;font-weight:800;color:#fff;line-height:1.2;">Los Angeles</div>
+                <div style="font-size:11px;color:rgba(255,255,255,.85);margin-top:1px;">From $9.95/day</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ap-card" onclick="quickAirport('San Francisco (SFO)')">
+            <img src="https://images.unsplash.com/photo-1501594907352-04cda38ebc29?auto=format&fit=crop&w=500&q=80" alt="San Francisco" onerror="this.style.display='none'"/>
+            <div class="ap-overlay">
+              <div><span class="badge badge-blue" style="font-size:10px;padding:2px 8px;">SFO</span></div>
+              <div>
+                <div style="font-size:13.5px;font-weight:800;color:#fff;line-height:1.2;">San Francisco</div>
+                <div style="font-size:11px;color:rgba(255,255,255,.85);margin-top:1px;">From $12.50/day</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ap-card" onclick="quickAirport('New York (JFK)')">
+            <img src="https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?auto=format&fit=crop&w=500&q=80" alt="New York" onerror="this.style.display='none'"/>
+            <div class="ap-overlay">
+              <div><span class="badge badge-blue" style="font-size:10px;padding:2px 8px;">JFK</span></div>
+              <div>
+                <div style="font-size:13.5px;font-weight:800;color:#fff;line-height:1.2;">New York</div>
+                <div style="font-size:11px;color:rgba(255,255,255,.85);margin-top:1px;">From $14.00/day</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ap-card" onclick="quickAirport('Miami (MIA)')">
+            <img src="https://images.unsplash.com/photo-1535498730771-e735b998cd64?auto=format&fit=crop&w=500&q=80" alt="Miami" onerror="this.style.display='none'"/>
+            <div class="ap-overlay">
+              <div><span class="badge badge-blue" style="font-size:10px;padding:2px 8px;">MIA</span></div>
+              <div>
+                <div style="font-size:13.5px;font-weight:800;color:#fff;line-height:1.2;">Miami</div>
+                <div style="font-size:11px;color:rgba(255,255,255,.85);margin-top:1px;">From $11.50/day</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TRUST STRIP -->
+        <div class="trust-strip">
+          <div class="trust-item">
+            <div class="trust-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+            <div class="trust-lbl">Secure</div>
+          </div>
+          <div class="trust-item">
+            <div class="trust-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div>
+            <div class="trust-lbl">Free Shuttle</div>
+          </div>
+          <div class="trust-item">
+            <div class="trust-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+            <div class="trust-lbl">Free Cancel</div>
+          </div>
+          <div class="trust-item">
+            <div class="trust-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></div>
+            <div class="trust-lbl">Instant Pass</div>
+          </div>
+        </div>
+
+        <!-- HOW CURBSIDE VALET WORKS -->
+        <div class="valet-how">
+          <div class="row-sb">
+            <span class="badge badge-amber-solid" style="font-size:10px;">HOW CURBSIDE VALET WORKS</span>
+            <span style="font-size:11.5px;font-weight:700;color:var(--amber);">From $18/day</span>
+          </div>
+          <div style="font-size:15.5px;font-weight:800;color:#fff;margin-top:8px;">Drop at the terminal. Walk straight in.</div>
+          <div class="vf-steps">
+            <div class="vf-step"><div class="vf-num">1</div><div class="vf-txt">Drive to Departures</div></div>
+            <div class="vf-step"><div class="vf-num">2</div><div class="vf-txt">Hand keys to Valet</div></div>
+            <div class="vf-step"><div class="vf-num">3</div><div class="vf-txt">Summon on Return</div></div>
+          </div>
+          <button class="btn btn-amber btn-sm" style="width:100%;" onclick="setHomeMode('valet');executeSearch();">Explore Curbside Valet</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════
+         TAB 2: TRIPS (UPCOMING, ACTIVE & PAST WITH IMAGES)
+    ════════════════════════════════════════ -->
+    <div class="screen" id="scr-trips">
+      <div class="app-bar">
+        <div class="ab-text">
+          <div class="ab-title">My Trips</div>
+          <div class="ab-sub">Upcoming, active & past reservations</div>
+        </div>
+      </div>
+      <div style="padding:12px 16px 6px;background:#fff;border-bottom:1px solid var(--border);">
+        <div style="display:flex;background:var(--bg);padding:3px;border-radius:10px;">
+          <button class="btn btn-sm f1" id="trTabUp" style="background:var(--navy);color:#fff;" onclick="renderTrips('upcoming')">Active & Upcoming</button>
+          <button class="btn btn-sm f1" id="trTabPast" style="background:transparent;color:var(--body);" onclick="renderTrips('past')">Past Trips</button>
+        </div>
+      </div>
+      <div class="scroll" style="padding:14px 16px 24px;" id="tripsList"></div>
+    </div>
+
+    <!-- ════════════════════════════════════════
+         TAB 3: SAVED VEHICLES
+    ════════════════════════════════════════ -->
+    <div class="screen" id="scr-vehicles">
+      <div class="app-bar">
+        <div class="ab-text">
+          <div class="ab-title">Saved Vehicles</div>
+          <div class="ab-sub">Quick 1-tap selection at checkout</div>
+        </div>
+        <button class="btn btn-amber btn-sm" style="padding:7px 12px;font-size:12px;" onclick="openAddVehicleSheet()">+ Add</button>
+      </div>
+      <div class="scroll" style="padding:14px 16px 24px;" id="vehiclesList"></div>
+    </div>
+
+    <!-- ════════════════════════════════════════
+         TAB 4: PROFILE (CLEAN MODERN HUB)
+    ════════════════════════════════════════ -->
+    <div class="screen prof-screen" id="scr-profile">
+      <div class="scroll">
+        <div class="prof-header">
+          <div class="prof-title">Profile</div>
+        </div>
+
+        <!-- Elevated Rounded User Card -->
+        <div class="prof-user-card" onclick="openEditProfileSheet()">
+          <div class="prof-avatar-ring">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </div>
+          <div class="col f1">
+            <div class="row" style="gap:6px;">
+              <span style="font-size:16px;font-weight:800;color:var(--navy);" id="profName">Alex Chen</span>
+              <span class="badge badge-blue" style="font-size:9.5px;padding:2px 7px;">AirPark Member</span>
+            </div>
+            <div style="font-size:13px;color:var(--body);margin-top:2px;" id="profPhone">+1 (555) 234-8910</div>
+          </div>
+          <svg class="pm-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+
+        <!-- Clean Vertical Menu List -->
+        <div class="prof-menu" id="profileMenu"></div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════
+         SCREEN: LIVE PASS / DAY-OF-TRAVEL GUIDE
+    ════════════════════════════════════════ -->
+    <div class="screen" id="scr-pass">
+      <div class="app-bar" style="padding-bottom:10px;">
+        <button class="icon-btn" onclick="switchTab('home')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <div class="ab-text">
+          <div class="ab-title" id="trkTitle">Day-of-Travel Guide</div>
+          <div class="ab-sub" id="trkSub">LAX Terminal 1 · Curbside Valet</div>
+        </div>
+        <span class="badge badge-amber-solid" id="trkModeBadge">Valet</span>
+      </div>
+      <div class="stage-bar" id="trkStageBar"></div>
+      <div class="scroll" id="trkBody"></div>
+    </div>
+
+    <!-- ════════════════════════════════════════
+         SCREEN: PARKING RESULTS
+    ════════════════════════════════════════ -->
+    <div class="screen" id="scr-results">
+      <div class="s2-head">
+        <div class="row-sb">
+          <div class="row">
+            <button class="icon-btn" onclick="switchTab('home')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <div class="ab-title">Parking Results</div>
+          </div>
+          <span class="badge badge-amber-solid" id="resBadge">LAX · 4 days</span>
+        </div>
+        <div class="s2-sum" onclick="openDateSheet()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <div class="f1">
+            <div style="font-size:13px;font-weight:700;color:#fff;" id="resAirport">Los Angeles (LAX)</div>
+            <div style="font-size:11px;color:rgba(255,255,255,.65);" id="resDates">Thu Mar 5 → Mon Mar 9 · 4 days</div>
+          </div>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.65)" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        </div>
+      </div>
+
+      <div class="filter-row" id="filterRow">
+        <!-- Non-clickable Map pill kept as requested -->
+        <span class="fchip non-click" aria-disabled="true">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/></svg>
+          Map
+        </span>
+        <button class="fchip" onclick="openSortSheet()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="6" y1="12" x2="18" y2="12"/><line x1="9" y1="18" x2="15" y2="18"/></svg>
+          <span id="sortLbl">Sort</span>
+        </button>
+        <button class="fchip on" data-f="all" onclick="setFilter('all')">All Types</button>
+        <button class="fchip" data-f="Curbside Valet" onclick="setFilter('Curbside Valet')">Curbside Valet</button>
+        <button class="fchip" data-f="Self Covered" onclick="setFilter('Self Covered')">Self Covered</button>
+        <button class="fchip" data-f="Indoor" onclick="setFilter('Indoor')">Indoor</button>
+      </div>
+
+      <div class="scroll">
+        <div style="margin:6px 16px 8px;padding:7px 11px;background:#fff;border-radius:10px;border:1px solid var(--border);display:flex;align-items:center;gap:7px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          <span style="font-size:11.5px;color:var(--body);font-weight:500;">All prices include taxes & fees · Free cancellation</span>
+        </div>
+
+        <div id="resultsListWrap">
+          <!-- COMPACT SINGLE-ROW CURBSIDE VALET STRIP (~52px) -->
+          <div class="valet-strip" onclick="openLotDetail(0,true)">
+            <div style="width:28px;height:28px;border-radius:8px;background:var(--amber);color:var(--navy);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </div>
+            <div style="flex:1;min-width:0;font-size:12.5px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+              Curbside Valet at Terminal 1 <span style="color:var(--amber);font-weight:800;">· From $18/day</span>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+
+          <div id="lotCardsContainer" style="padding:0 16px 24px;display:flex;flex-direction:column;gap:11px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════
+         SCREEN: LOT DETAILS (210px HERO IMAGE)
+    ════════════════════════════════════════ -->
+    <div class="screen" id="scr-detail">
+      <div class="ld-hero">
+        <svg class="ld-hero-fallback" viewBox="0 0 400 210" preserveAspectRatio="none" width="100%" height="100%">
+          <defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2563EB"/><stop offset="100%" stop-color="#0F2040"/></linearGradient></defs>
+          <rect width="400" height="210" fill="url(#g1)"/>
+          <path d="M0 140 L400 140 M0 100 L400 100 M60 60 V210 M160 60 V210 M260 60 V210 M340 60 V210" stroke="rgba(255,255,255,.2)" stroke-width="2"/>
+        </svg>
+        <img id="ldImg" src="https://images.unsplash.com/photo-1506521781263-d8422e82f27a?auto=format&fit=crop&w=900&q=85" alt="Airport Parking Garage" onerror="this.src='https://images.unsplash.com/photo-1573348722427-f1d6819fdf98?auto=format&fit=crop&w=900&q=85'"/>
+        <div class="ld-grad"></div>
+        <button class="ld-top-btn" style="left:14px;" onclick="showScreen('results')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <button class="ld-top-btn" id="favBtn" style="right:14px;" onclick="toggleFav()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        </button>
+        <div style="position:absolute;bottom:14px;left:16px;right:16px;z-index:4;">
+          <div style="font-size:19px;font-weight:800;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.4);" id="ldName">Airport Center Parking</div>
+          <div style="font-size:12px;color:rgba(255,255,255,.85);margin-top:2px;" id="ldAddr">6151 W. Century Blvd · Los Angeles, CA</div>
+        </div>
+      </div>
+
+      <div class="scroll">
+        <div style="background:#fff;padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+          <div class="row" style="gap:9px;">
+            <div style="font-size:26px;font-weight:800;color:var(--title);" id="ldRating">4.4</div>
+            <div class="col">
+              <div class="row" style="gap:2px;color:var(--amber);">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              </div>
+              <div style="font-size:11.5px;color:var(--muted);" id="ldReviews">4,917 reviews · Great</div>
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:10.5px;color:var(--muted);">from</div>
+            <div style="font-size:17px;font-weight:800;color:var(--title);" id="ldBase">$9.95<span style="font-size:11px;font-weight:500;color:var(--muted);">/day</span></div>
+          </div>
+        </div>
+
+        <div style="background:#fff;padding:10px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;font-size:11.5px;font-weight:600;color:var(--body);">
+          <span class="row" style="gap:5px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Open 24/7</span>
+          <span class="row" style="gap:5px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>Free shuttle</span>
+          <span class="row" style="gap:5px;" id="ldDist"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>0.6 mi to LAX</span>
+        </div>
+
+        <div style="background:#fff;padding:10px 16px;border-bottom:1px solid var(--border);display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;">
+          <span class="badge badge-gray">Secured facility</span>
+          <span class="badge badge-gray">CCTV 24/7</span>
+          <span class="badge badge-gray">EV Charging</span>
+          <span class="badge badge-gray">Handicap Access</span>
+        </div>
+
+        <div style="background:#fff;padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;">
+          <div class="date-box f1" style="padding:8px 10px;" onclick="openDateSheet()">
+            <div class="db-lbl">Check-in</div>
+            <div class="db-val" id="ldInDate">Thu, Mar 5</div>
+          </div>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+          <div class="date-box f1" style="padding:8px 10px;" onclick="openDateSheet()">
+            <div class="db-lbl">Check-out</div>
+            <div class="db-val" id="ldOutDate">Mon, Mar 9</div>
+          </div>
+          <button style="border:none;background:none;color:var(--blue);font-size:12px;font-weight:700;cursor:pointer;" onclick="openDateSheet()">Edit</button>
+        </div>
+
+        <div style="padding:14px 16px 20px;">
+          <div class="sec-h" style="margin-bottom:2px;">Select parking type</div>
+          <div class="sec-sub" style="margin-bottom:12px;">Choose the option that fits your trip</div>
+          <div id="parkingOptionsList"></div>
+        </div>
+      </div>
+
+      <div class="foot">
+        <button class="btn btn-navy" id="ldContinueBtn" onclick="renderCheckout();showScreen('checkout');">Continue · $66.14</button>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════
+         SCREEN: EXPRESS CHECKOUT (NO STEPPER)
+    ════════════════════════════════════════ -->
+    <div class="screen" id="scr-checkout">
+      <div class="app-bar">
+        <button class="icon-btn" onclick="showScreen('detail')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <div class="ab-text">
+          <div class="ab-title">Review & Pay</div>
+          <div class="ab-sub">Express checkout · Free cancellation</div>
+        </div>
+      </div>
+
+      <div class="scroll">
+        <!-- Expandable Order Summary + Promo -->
+        <div class="co-summary">
+          <div class="row-sb">
+            <div>
+              <div style="font-size:14.5px;font-weight:800;" id="coLotName">Airport Center Parking</div>
+              <div style="font-size:11.5px;color:rgba(255,255,255,.68);margin-top:2px;" id="coDatesMeta">Thu Mar 5 → Mon Mar 9 · 4 days</div>
+            </div>
+            <span class="badge badge-amber-solid" id="coTypeBadge">Curbside Valet</span>
+          </div>
+          <div class="row-sb" style="margin-top:11px;cursor:pointer;" onclick="toggleBreakdown()">
+            <div class="row" style="align-items:baseline;gap:6px;">
+              <span style="font-size:23px;font-weight:800;" id="coTotalBig">$86.00</span>
+              <span style="font-size:11px;color:rgba(255,255,255,.65);">incl. taxes & fees</span>
+            </div>
+            <span style="font-size:11.5px;font-weight:600;color:var(--amber);" id="coBreakToggle">Breakdown ▾</span>
+          </div>
+          <div id="coBreakdown" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.14);font-size:12px;color:rgba(255,255,255,.8);">
+            <div class="row-sb" style="margin-bottom:4px;"><span>Parking subtotal</span><strong style="color:#fff;" id="coSub">$72.00</strong></div>
+            <div class="row-sb" style="margin-bottom:4px;"><span>Booking & airport fees</span><strong style="color:#fff;">$14.00</strong></div>
+            <div class="row-sb" id="coCreditRow" style="display:none;color:#34D399;margin-bottom:4px;"><span>AirPark Wallet Credit</span><strong>-$15.00</strong></div>
+            <div class="row-sb" id="coPromoRow" style="display:none;color:#34D399;margin-bottom:6px;"><span id="coPromoLbl">Promo</span><strong id="coPromoAmt">-$8.00</strong></div>
+            <div class="row" style="margin-top:8px;">
+              <input class="ifield f1" id="coPromoInput" placeholder="Promo code (e.g. SPRING8)" style="padding:8px 10px;font-size:12px;"/>
+              <button class="btn btn-amber btn-sm" style="padding:8px 12px;" onclick="applyCheckoutPromo()">Apply</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="padding:14px 16px 24px;display:flex;flex-direction:column;gap:12px;">
+          <!-- Traveler & Flight Row -->
+          <div class="card" style="padding:13px;display:flex;flex-direction:column;gap:10px;">
+            <div class="row-sb">
+              <div class="col">
+                <span style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);">Traveler</span>
+                <div style="font-size:13.5px;font-weight:700;margin-top:2px;" id="coUserLine">Alex Chen · +1 (555) 234-8910</div>
+              </div>
+              <button style="border:none;background:none;color:var(--blue);font-size:12px;font-weight:700;cursor:pointer;" onclick="openEditProfileSheet()">Edit</button>
+            </div>
+            <div style="height:1px;background:var(--border);"></div>
+            <div class="row" style="gap:8px;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2.2"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
+              <input class="ifield f1" id="coFlightInput" placeholder="Return Flight # (e.g. UA 1420) for delay sync" style="padding:8px 10px;font-size:12px;background:#F8FAFC;"/>
+            </div>
+          </div>
+
+          <!-- Vehicle Card (BOTH Switch & + Add Vehicle) -->
+          <div class="card" style="padding:13px;">
+            <div class="row-sb" style="margin-bottom:9px;">
+              <span style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);">Vehicle</span>
+              <div class="row" style="gap:10px;">
+                <button style="border:none;background:none;color:var(--blue);font-size:12px;font-weight:700;cursor:pointer;" onclick="openSwitchVehicleSheet()">Switch</button>
+                <span style="color:var(--border);">|</span>
+                <button style="border:none;background:none;color:var(--navy);font-size:12px;font-weight:700;cursor:pointer;" onclick="openAddVehicleSheet()">+ Add Vehicle</button>
+              </div>
+            </div>
+            <div class="row" style="gap:11px;">
+              <div style="width:46px;height:38px;border-radius:9px;background:var(--navy-light);color:var(--navy);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
+              </div>
+              <div class="col f1">
+                <div style="font-size:13.5px;font-weight:700;" id="coVehName">Toyota Camry</div>
+                <div style="font-size:11.5px;color:var(--muted);" id="coVehMeta">White · Plate LKJ 4492</div>
+              </div>
+              <span class="badge badge-green">Verified</span>
+            </div>
+          </div>
+
+          <!-- Multi-Method Payment Section + AirPark Wallet Credit -->
+          <div class="card" style="padding:13px;">
+            <div class="row-sb" style="padding-bottom:11px;margin-bottom:11px;border-bottom:1px solid var(--border);">
+              <div class="row" style="gap:9px;">
+                <div style="width:32px;height:32px;border-radius:8px;background:var(--success-light);color:#065F46;display:flex;align-items:center;justify-content:center;">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
+                </div>
+                <div class="col">
+                  <div style="font-size:12.5px;font-weight:700;">Use $15.00 AirPark Credit</div>
+                  <div style="font-size:11px;color:var(--muted);">Available wallet balance</div>
+                </div>
+              </div>
+              <button class="switch" id="walletSwitch" onclick="toggleWalletCredit()" aria-label="Use AirPark Credit"></button>
+            </div>
+
+            <div class="row-sb" style="margin-bottom:9px;">
+              <span style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);">Payment Method</span>
+              <button style="border:none;background:none;color:var(--blue);font-size:12px;font-weight:700;cursor:pointer;" onclick="openAddPaymentSheet()">+ Add Payment Method</button>
+            </div>
+
+            <div id="paymentMethodsList"></div>
+          </div>
+
+          <div class="row" style="justify-content:center;gap:10px;">
+            <span class="badge badge-green">SSL Encrypted</span>
+            <span class="badge badge-green">Free Cancellation</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="foot">
+        <button class="btn btn-navy" id="coPayBtn" onclick="completeBooking()">Pay $86.00 · Confirm Spot</button>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════
+         SCREEN: CONFIRMATION
+    ════════════════════════════════════════ -->
+    <div class="screen" id="scr-confirmed">
+      <div style="background:linear-gradient(175deg,var(--navy) 0%,#1B3461 100%);padding:22px 18px 24px;text-align:center;position:relative;flex-shrink:0;">
+        <button class="icon-btn" style="position:absolute;top:12px;left:14px;" onclick="switchTab('home')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <div style="width:56px;height:56px;border-radius:50%;background:var(--success);margin:0 auto 12px;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 0 0 10px rgba(16,185,129,.22);">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div style="font-size:21px;font-weight:800;color:#fff;">You're all set!</div>
+        <div style="font-size:12.5px;color:rgba(255,255,255,.72);margin-top:3px;" id="confSubtitle">Parking confirmed at Airport Center.</div>
+        <div style="display:inline-block;margin-top:9px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:4px 12px;font-size:11.5px;font-weight:700;color:#fff;">REF: APC-2026-8847</div>
+      </div>
+
+      <div class="scroll" style="padding:14px 16px 24px;display:flex;flex-direction:column;gap:12px;">
+        <div class="card" style="padding:14px;">
+          <div style="font-size:13px;font-weight:800;margin-bottom:8px;">Reservation Summary</div>
+          <div class="row-sb" style="padding:5px 0;border-bottom:1px solid var(--border);font-size:12.5px;"><span style="color:var(--muted);">Location</span><strong id="confLot">Airport Center · LAX</strong></div>
+          <div class="row-sb" style="padding:5px 0;border-bottom:1px solid var(--border);font-size:12.5px;"><span style="color:var(--muted);">Service</span><strong id="confType">Curbside Valet</strong></div>
+          <div class="row-sb" style="padding:5px 0;border-bottom:1px solid var(--border);font-size:12.5px;"><span style="color:var(--muted);">Dates</span><strong id="confDates">Thu Mar 5 – Mon Mar 9</strong></div>
+          <div class="row-sb" style="padding:5px 0;border-bottom:1px solid var(--border);font-size:12.5px;"><span style="color:var(--muted);">Vehicle</span><strong id="confVeh">Toyota Camry · LKJ 4492</strong></div>
+          <div class="row-sb" style="padding:5px 0 0;font-size:13px;"><span style="color:var(--muted);">Total Paid</span><strong style="color:var(--success);" id="confTotal">$86.00</strong></div>
+        </div>
+
+        <div id="confValetCard" style="background:linear-gradient(135deg,#0F2040,#1B3461);border-radius:14px;padding:14px;border:1.5px solid rgba(245,158,11,.35);color:#fff;">
+          <div class="row" style="gap:10px;margin-bottom:9px;">
+            <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=120&q=80" alt="John K." style="width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid var(--amber);" onerror="this.style.display='none'"/>
+            <div class="col f1">
+              <div style="font-size:10px;font-weight:700;color:var(--amber);text-transform:uppercase;">Assigned Valet</div>
+              <div style="font-size:14px;font-weight:800;">John K. · 4.9 ★</div>
+              <div style="font-size:11px;color:rgba(255,255,255,.68);">Green AirPark Vest · ID #402</div>
+            </div>
+          </div>
+          <div style="background:rgba(255,255,255,.08);border-radius:9px;padding:8px 10px;font-size:11.5px;color:rgba(255,255,255,.88);">
+            Meet at <strong>Terminal 1 · Departures · Zone C, Pillar C-12</strong>
+          </div>
+        </div>
+
+        <button class="btn btn-navy" onclick="openLivePass()">
+          Open Day-of-Travel Guide
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </button>
+
+        <div class="row">
+          <button class="btn btn-outline btn-sm f1" onclick="showToast('Added to Calendar')">Add to Calendar</button>
+          <button class="btn btn-outline btn-sm f1" onclick="showToast('Trip details copied')">Share Trip</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /viewport -->
+
+  <!-- BOTTOM NAVIGATION (4 PRIORITY TABS: HOME, TRIPS, VEHICLES, PROFILE) -->
+  <div class="bnav" id="bottomNav">
+    <button class="bn-item on" id="bn-home" onclick="switchTab('home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Home
+    </button>
+    <button class="bn-item" id="bn-trips" onclick="switchTab('trips')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      Trips
+    </button>
+    <button class="bn-item" id="bn-vehicles" onclick="switchTab('vehicles')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
+      Vehicles
+    </button>
+    <button class="bn-item" id="bn-profile" onclick="switchTab('profile')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      Profile
+    </button>
+  </div>
+
+  <!-- SLIDE-UP BOTTOM SHEET -->
+  <div class="sheet-backdrop" id="sheetBackdrop" onclick="if(event.target===this)closeSheet()">
+    <div class="sheet" id="sheetContent"></div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+// APP DATA & STATE
+// ══════════════════════════════════════════════
+const AIRPORTS = [
+  { code:'LAX', name:'Los Angeles Intl.', city:'Los Angeles, CA', dist:'0.3 mi' },
+  { code:'SFO', name:'San Francisco Intl.', city:'San Francisco, CA', dist:'0.5 mi' },
+  { code:'JFK', name:'John F. Kennedy Intl.', city:'New York, NY', dist:'0.8 mi' },
+  { code:'ORD', name:"O'Hare International", city:'Chicago, IL', dist:'0.6 mi' },
+  { code:'MIA', name:'Miami International', city:'Miami, FL', dist:'0.4 mi' }
+];
+
+const LOTS = [
+  {
+    id:0, name:'Airport Center Parking', addr:'6151 W. Century Blvd · Los Angeles, CA',
+    rating:4.4, reviews:4917, dist:0.6, baseDay:9.95,
+    tags:['Curbside Valet','Self Covered','Indoor'],
+    img:'https://images.unsplash.com/photo-1506521781263-d8422e82f27a?auto=format&fit=crop&w=900&q=85',
+    options:[
+      { id:'sc', name:'Self Covered', desc:'Covered garage — protected from sun & rain', day:12.95, valet:false },
+      { id:'sr', name:'Self Rooftop', desc:'Open-air top level — great value', day:10.95, valet:false },
+      { id:'cv', name:'Curbside Valet', desc:'Drop off at terminal — valet parks for you', day:18.00, valet:true, badge:'New', perk:'No shuttle wait · Fastest option' },
+      { id:'vi', name:'Valet Indoor', desc:'Premium indoor valet — max protection', day:20.50, valet:false }
+    ]
+  },
+  {
+    id:1, name:'QuikPark LAX', addr:'9821 Vicksburg Ave · Los Angeles, CA',
+    rating:4.6, reviews:1843, dist:0.3, baseDay:11.95,
+    tags:['Self Covered','Indoor'],
+    img:'https://images.unsplash.com/photo-1590674899484-d5640e854abe?auto=format&fit=crop&w=900&q=85',
+    options:[
+      { id:'sc', name:'Self Covered', desc:'Covered garage — 3 min shuttle to terminals', day:11.95, valet:false },
+      { id:'sr', name:'Self Rooftop', desc:'Open-air rooftop level', day:9.95, valet:false }
+    ]
+  },
+  {
+    id:2, name:"Joe's Airport Parking", addr:'6151 W. 98th St · Los Angeles, CA',
+    rating:4.1, reviews:1677, dist:0.4, baseDay:10.50,
+    tags:['Self Covered'],
+    img:'https://images.unsplash.com/photo-1573348722427-f1d6819fdf98?auto=format&fit=crop&w=900&q=85',
+    options:[
+      { id:'sc', name:'Self Covered', desc:'Multi-level covered self-park', day:10.50, valet:false },
+      { id:'sr', name:'Self Rooftop', desc:'Budget-friendly rooftop parking', day:8.95, valet:false }
+    ]
+  },
+  {
+    id:3, name:'LAX Premier Parking', addr:'5959 W. Century Blvd · Los Angeles, CA',
+    rating:4.7, reviews:892, dist:0.5, baseDay:15.50,
+    tags:['Curbside Valet','Indoor'],
+    img:'https://images.unsplash.com/photo-1545179605-1296651e9d43?auto=format&fit=crop&w=900&q=85',
+    options:[
+      { id:'cv', name:'Curbside Valet', desc:'Direct terminal curb handoff & retrieval', day:19.50, valet:true, badge:'New', perk:'Priority Terminal 1–4 drop-off' },
+      { id:'vi', name:'Valet Indoor', desc:'Climate-controlled indoor valet', day:15.50, valet:false }
+    ]
+  }
+];
+
+const state = {
+  airport:'Los Angeles (LAX)', days:4, inDate:'Thu, Mar 5', outDate:'Mon, Mar 9',
+  homeMode:'all', filter:'all', sort:'recommended',
+  selectedLotId:0, selectedOptId:'cv',
+  useWalletCredit:false, walletBalance:15.00,
+  promo:null,
+  paymentMethods:[
+    { id:'apple', type:'wallet', label:'Apple Pay', sub:'Express 1-tap checkout', tag:'Fastest', code:'Pay', bg:'#000', fg:'#fff' },
+    { id:'gpay', type:'wallet', label:'Google Pay', sub:'Instant mobile wallet', code:'GPay', bg:'#F1F5F9', fg:'#0F2040' },
+    { id:'visa', type:'card', label:'Visa •••• 3456', sub:'Expires 08/28', code:'VISA', bg:'#0F2040', fg:'#fff' },
+    { id:'paypal', type:'wallet', label:'PayPal', sub:'alex.chen@email.com', code:'PP', bg:'#003087', fg:'#fff' },
+    { id:'bank', type:'bank', label:'Net Banking / Instant Bank', sub:'Chase · Bank of America · Wells Fargo', code:'BANK', bg:'#EFF6FF', fg:'#2563EB' }
+  ],
+  selectedPayId:'apple',
+  user:{ name:'Alex Chen', email:'alex.chen@email.com', phone:'+1 (555) 234-8910', flightSync:true },
+  vehicles:[
+    { id:0, make:'Toyota', model:'Camry', color:'White', plate:'LKJ 4492' },
+    { id:1, make:'Tesla', model:'Model 3', color:'Silver', plate:'8XTR902' }
+  ],
+  selectedVehId:0,
+  trips:[
+    {
+      ref:'APC-2026-8847', lot:'Airport Center Parking', airport:'LAX', type:'Curbside Valet', isValet:true,
+      dates:'Thu Mar 5 – Mon Mar 9', veh:'Toyota Camry · LKJ 4492', total:'$86.00', status:'Active', past:false,
+      img:'https://images.unsplash.com/photo-1506521781263-d8422e82f27a?auto=format&fit=crop&w=900&q=85'
+    },
+    {
+      ref:'APC-2026-4120', lot:'QuikPark LAX', airport:'LAX', type:'Self Covered', isValet:false,
+      dates:'Jan 14 – Jan 18', veh:'Toyota Camry · LKJ 4492', total:'$61.80', status:'Completed', past:true,
+      img:'https://images.unsplash.com/photo-1590674899484-d5640e854abe?auto=format&fit=crop&w=900&q=85'
+    }
+  ],
+  trackerValet:true,
+  trackerStage:1,
+  garageLevel:'L4',
+  savedSelfSpot:'B-14',
+  shuttleRequested:false,
+  retrievalArrived:false
+};
+
+const MAIN_TABS = ['home','trips','vehicles','profile'];
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById('scr-' + id);
+  if (el) el.classList.add('active');
+
+  document.getElementById('statusBar').classList.toggle('light', id === 'profile');
+
+  document.getElementById('bottomNav').style.display = MAIN_TABS.includes(id) ? 'flex' : 'none';
+  MAIN_TABS.forEach(t => {
+    const b = document.getElementById('bn-' + t);
+    if (b) b.classList.toggle('on', t === id);
+  });
+}
+
+function switchTab(tab) {
+  if (tab === 'trips') renderTrips('upcoming');
+  if (tab === 'vehicles') renderSavedVehicles();
+  if (tab === 'profile') renderProfile();
+  showScreen(tab);
+}
+
+function openLivePass() {
+  renderTracker();
+  showScreen('pass');
+}
+
+// ══════════════════════════════════════════════
+// HOME & SEARCH
+// ══════════════════════════════════════════════
+function setHomeMode(mode) {
+  state.homeMode = mode;
+  document.getElementById('stabAll').className = 'stab' + (mode === 'all' ? ' on' : '');
+  document.getElementById('stabValet').className = 'stab' + (mode === 'valet' ? ' on-amber' : '');
+  const btn = document.getElementById('homeSearchBtn');
+  btn.className = 'btn ' + (mode === 'valet' ? 'btn-amber' : 'btn-navy');
+  btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> ${mode === 'valet' ? 'Search Curbside Valet' : 'Search Parking'}`;
+}
+
+function openAC() { filterAC(document.getElementById('airportInput').value); document.getElementById('acDrop').classList.add('open'); }
+function closeAC() { document.getElementById('acDrop').classList.remove('open'); }
+function filterAC(q) {
+  const c = q.toLowerCase();
+  const list = AIRPORTS.filter(a => a.code.toLowerCase().includes(c) || a.name.toLowerCase().includes(c) || a.city.toLowerCase().includes(c));
+  document.getElementById('acDrop').innerHTML = `<div class="ac-head">Airports</div>` + (list.length ? list : AIRPORTS).map(a => `
+    <div class="ac-item" onmousedown="pickAirport('${a.city.split(',')[0]} (${a.code})')">
+      <div class="ac-code">${a.code}</div>
+      <div class="col f1"><div style="font-size:13px;font-weight:700;">${a.name}</div><div style="font-size:11px;color:var(--muted);">${a.city}</div></div>
+      <span style="font-size:11px;font-weight:700;color:var(--blue);">${a.dist}</span>
+    </div>`).join('');
+}
+function pickAirport(lbl) { state.airport = lbl; document.getElementById('airportInput').value = lbl; closeAC(); }
+function quickAirport(lbl) { pickAirport(lbl); executeSearch(); }
+function executeSearch() {
+  state.filter = state.homeMode === 'valet' ? 'Curbside Valet' : 'all';
+  renderResults();
+  showScreen('results');
+}
+
+function openDateSheet() {
+  const presets = [
+    { d:2, in:'Thu, Mar 5', out:'Sat, Mar 7', lbl:'Weekend · 2 days' },
+    { d:4, in:'Thu, Mar 5', out:'Mon, Mar 9', lbl:'Standard · 4 days' },
+    { d:7, in:'Thu, Mar 5', out:'Thu, Mar 12', lbl:'Full Week · 7 days' }
+  ];
+  openSheet(`
+    <div class="sheet-handle"></div>
+    <div class="sec-h" style="margin-bottom:4px;">Trip Dates</div>
+    <div class="sec-sub" style="margin-bottom:12px;">Rates update automatically across all lots.</div>
+    ${presets.map(p => `
+      <div class="pay-opt ${state.days===p.d?'on':''}" onclick="applyDates(${p.d},'${p.in}','${p.out}')">
+        <div class="col f1"><div style="font-size:13.5px;font-weight:700;">${p.in} → ${p.out}</div><div style="font-size:11.5px;color:var(--muted);">${p.lbl}</div></div>
+        ${state.days===p.d?'<span class="badge badge-blue">Selected</span>':''}
+      </div>`).join('')}
+  `);
+}
+function applyDates(d, i, o) {
+  state.days = d; state.inDate = i; state.outDate = o;
+  document.getElementById('homeInDate').textContent = i;
+  document.getElementById('homeOutDate').textContent = o;
+  document.getElementById('homeDaysLbl').textContent = `12:00 PM · ${d} days`;
+  closeSheet(); showToast(`Updated to ${d} days`);
+  renderResults();
+  if (document.getElementById('scr-detail').classList.contains('active')) openLotDetail(state.selectedLotId, false);
+}
+
+// ══════════════════════════════════════════════
+// RESULTS & LOT DETAIL
+// ══════════════════════════════════════════════
+function calcTotal(dayRate) { return (dayRate * state.days + 14.00).toFixed(2); }
+function setFilter(f) { state.filter = f; renderResults(); }
+function openSortSheet() {
+  const opts = [
+    { id:'recommended', lbl:'Recommended' },
+    { id:'price', lbl:'Lowest Price' },
+    { id:'rating', lbl:'Highest Rated' },
+    { id:'dist', lbl:'Closest to Terminal' }
+  ];
+  openSheet(`
+    <div class="sheet-handle"></div>
+    <div class="sec-h" style="margin-bottom:12px;">Sort Lots</div>
+    ${opts.map(o => `<div class="pay-opt ${state.sort===o.id?'on':''}" onclick="state.sort='${o.id}';document.getElementById('sortLbl').textContent='${o.lbl.split(' ')[0]}';closeSheet();renderResults();"><div style="font-size:13.5px;font-weight:700;flex:1;">${o.lbl}</div>${state.sort===o.id?'<span class="badge badge-blue">Active</span>':''}</div>`).join('')}
+  `);
+}
+
+function renderResults() {
+  const code = (state.airport.match(/\(([A-Z]+)\)/) || [,'LAX'])[1];
+  document.getElementById('resBadge').textContent = `${code} · ${state.days} days`;
+  document.getElementById('resAirport').textContent = state.airport;
+  document.getElementById('resDates').textContent = `${state.inDate} → ${state.outDate} · ${state.days} days`;
+
+  document.querySelectorAll('#filterRow .fchip[data-f]').forEach(c => {
+    const f = c.getAttribute('data-f');
+    c.className = 'fchip' + (state.filter === f ? (f === 'Curbside Valet' ? ' on-amber' : ' on') : '');
+  });
+
+  let list = [...LOTS];
+  if (state.filter !== 'all') list = list.filter(l => l.tags.includes(state.filter));
+  if (state.sort === 'price') list.sort((a,b) => a.baseDay - b.baseDay);
+  if (state.sort === 'rating') list.sort((a,b) => b.rating - a.rating);
+  if (state.sort === 'dist') list.sort((a,b) => a.dist - b.dist);
+
+  document.getElementById('lotCardsContainer').innerHTML = list.map(l => {
+    const hasValet = l.tags.includes('Curbside Valet');
+    return `
+      <div class="lot-card ${hasValet?'valet-hl':''}" onclick="openLotDetail(${l.id},false)">
+        <div class="lot-img-wrap">
+          <img src="${l.img}" alt="${l.name}" onerror="this.style.display='none'"/>
+          <div class="lot-img-grad"></div>
+          <div style="position:absolute;top:10px;left:10px;z-index:3;">
+            ${hasValet ? '<span class="badge badge-amber-solid">Curbside Valet</span>' : '<span class="badge badge-navy">Self Park</span>'}
+          </div>
+          <div style="position:absolute;bottom:9px;left:12px;right:12px;z-index:3;">
+            <div style="font-size:15px;font-weight:800;color:#fff;">${l.name}</div>
+            <div style="font-size:11px;color:rgba(255,255,255,.88);">★ ${l.rating} (${l.reviews.toLocaleString()}) · ${l.dist} mi to ${code}</div>
+          </div>
+        </div>
+        <div style="padding:9px 12px;display:flex;gap:5px;flex-wrap:wrap;">
+          ${l.tags.map(t => `<span class="badge ${t==='Curbside Valet'?'badge-amber':'badge-gray'}">${t}</span>`).join('')}
+        </div>
+        <div class="lot-price-foot">
+          <div class="col">
+            <span style="font-size:10.5px;color:var(--muted);">From $${l.baseDay.toFixed(2)}/day</span>
+            <div class="row" style="gap:4px;align-items:baseline;">
+              <strong style="font-size:17px;color:var(--title);">$${calcTotal(l.baseDay)}</strong>
+              <span style="font-size:11px;color:var(--muted);">total</span>
+            </div>
+          </div>
+          <button class="btn btn-sm ${hasValet?'btn-amber':'btn-navy'}" onclick="event.stopPropagation();openLotDetail(${l.id},${hasValet})">Select</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function openLotDetail(lotId, preferValet) {
+  state.selectedLotId = lotId;
+  const lot = LOTS.find(l => l.id === lotId) || LOTS[0];
+  document.getElementById('ldImg').src = lot.img;
+  document.getElementById('ldName').textContent = lot.name;
+  document.getElementById('ldAddr').textContent = lot.addr;
+  document.getElementById('ldRating').textContent = lot.rating.toFixed(1);
+  document.getElementById('ldReviews').textContent = `${lot.reviews.toLocaleString()} reviews · Great`;
+  document.getElementById('ldBase').innerHTML = `$${lot.baseDay.toFixed(2)}<span style="font-size:11px;font-weight:500;color:var(--muted);">/day</span>`;
+  document.getElementById('ldInDate').textContent = state.inDate;
+  document.getElementById('ldOutDate').textContent = state.outDate;
+
+  const valetOpt = lot.options.find(o => o.valet);
+  if (preferValet && valetOpt) state.selectedOptId = valetOpt.id;
+  else if (!lot.options.some(o => o.id === state.selectedOptId)) state.selectedOptId = lot.options[0].id;
+
+  renderParkingOptions(lot);
+  showScreen('detail');
+}
+
+function renderParkingOptions(lot) {
+  document.getElementById('parkingOptionsList').innerHTML = lot.options.map(o => {
+    const isSel = state.selectedOptId === o.id;
+    const cls = isSel ? (o.valet ? 'sel-amber' : 'sel') : '';
+    return `
+      <div class="pt-option ${cls}" onclick="state.selectedOptId='${o.id}';renderParkingOptions(LOTS.find(x=>x.id===state.selectedLotId));">
+        <div class="col f1">
+          <div class="row" style="gap:6px;">
+            <span style="font-size:14px;font-weight:700;color:var(--title);">${o.name}</span>
+            ${o.badge ? `<span class="badge badge-amber-solid" style="font-size:9.5px;padding:1px 6px;">${o.badge}</span>` : ''}
+          </div>
+          <div style="font-size:11.5px;color:var(--body);margin-top:2px;">${o.desc}</div>
+          ${o.perk ? `<div style="font-size:11px;font-weight:700;color:var(--amber-dark);margin-top:4px;">✓ ${o.perk}</div>` : ''}
+        </div>
+        <div style="text-align:right;flex-shrink:0;">
+          <div style="font-size:15px;font-weight:800;color:${o.valet?'var(--amber-dark)':'var(--title)'};">$${calcTotal(o.day)}</div>
+          <div style="font-size:10.5px;color:var(--muted);">$${o.day.toFixed(2)}/day</div>
+        </div>
+        <div class="pt-radio"><div class="pt-radio-dot"></div></div>
+      </div>`;
+  }).join('');
+
+  const active = lot.options.find(o => o.id === state.selectedOptId) || lot.options[0];
+  const btn = document.getElementById('ldContinueBtn');
+  btn.className = 'btn ' + (active.valet ? 'btn-amber' : 'btn-navy');
+  btn.textContent = `Continue · $${calcTotal(active.day)}`;
+}
+
+function toggleFav() {
+  const b = document.getElementById('favBtn');
+  const on = b.dataset.fav === '1';
+  b.dataset.fav = on ? '0' : '1';
+  b.style.color = on ? '#fff' : '#F59E0B';
+  showToast(on ? 'Removed from saved lots' : 'Lot saved');
+}
+
+// ══════════════════════════════════════════════
+// EXPRESS CHECKOUT
+// ══════════════════════════════════════════════
+function getPricing() {
+  const lot = LOTS.find(l => l.id === state.selectedLotId) || LOTS[0];
+  const opt = lot.options.find(o => o.id === state.selectedOptId) || lot.options[0];
+  const sub = opt.day * state.days;
+  const fees = 14.00;
+  const credit = state.useWalletCredit ? state.walletBalance : 0;
+  const promoAmt = state.promo ? state.promo.value : 0;
+  const total = Math.max(0, sub + fees - credit - promoAmt);
+  return { lot, opt, sub, fees, credit, promoAmt, total };
+}
+
+function renderCheckout() {
+  const { lot, opt, sub, credit, promoAmt, total } = getPricing();
+  const veh = state.vehicles.find(v => v.id === state.selectedVehId) || state.vehicles[0];
+
+  document.getElementById('coLotName').textContent = lot.name;
+  document.getElementById('coDatesMeta').textContent = `${state.inDate} → ${state.outDate} · ${state.days} days`;
+  const badge = document.getElementById('coTypeBadge');
+  badge.textContent = opt.name;
+  badge.className = 'badge ' + (opt.valet ? 'badge-amber-solid' : 'badge-blue');
+
+  document.getElementById('coTotalBig').textContent = `$${total.toFixed(2)}`;
+  document.getElementById('coSub').textContent = `$${sub.toFixed(2)}`;
+  document.getElementById('coCreditRow').style.display = credit > 0 ? 'flex' : 'none';
+  document.getElementById('coPromoRow').style.display = promoAmt > 0 ? 'flex' : 'none';
+  if (promoAmt > 0) {
+    document.getElementById('coPromoLbl').textContent = `Promo (${state.promo.code})`;
+    document.getElementById('coPromoAmt').textContent = `-$${promoAmt.toFixed(2)}`;
+  }
+
+  document.getElementById('coUserLine').textContent = `${state.user.name} · ${state.user.phone}`;
+  document.getElementById('coVehName').textContent = `${veh.make} ${veh.model}`;
+  document.getElementById('coVehMeta').textContent = `${veh.color} · Plate ${veh.plate}`;
+  document.getElementById('walletSwitch').classList.toggle('on', state.useWalletCredit);
+
+  document.getElementById('paymentMethodsList').innerHTML = state.paymentMethods.map(m => `
+    <div class="pay-opt ${state.selectedPayId===m.id?'on':''}" onclick="state.selectedPayId='${m.id}';renderCheckout();">
+      <div style="width:40px;height:26px;border-radius:6px;background:${m.bg};color:${m.fg};border:1px solid rgba(0,0,0,.08);font-size:9.5px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${m.code}</div>
+      <div class="col f1">
+        <div style="font-size:13px;font-weight:700;">${m.label}</div>
+        <div style="font-size:11px;color:var(--muted);">${m.sub}</div>
+      </div>
+      ${m.tag ? `<span class="badge badge-blue" style="font-size:10px;">${m.tag}</span>` : ''}
+    </div>`).join('');
+
+  const payBtn = document.getElementById('coPayBtn');
+  payBtn.className = 'btn ' + (opt.valet ? 'btn-amber' : 'btn-navy');
+  payBtn.textContent = `Pay $${total.toFixed(2)} · Confirm Spot`;
+}
+
+function toggleBreakdown() {
+  const el = document.getElementById('coBreakdown');
+  const open = el.style.display === 'block';
+  el.style.display = open ? 'none' : 'block';
+  document.getElementById('coBreakToggle').textContent = open ? 'Breakdown ▾' : 'Hide ▴';
+}
+
+function toggleWalletCredit() {
+  state.useWalletCredit = !state.useWalletCredit;
+  renderCheckout();
+  showToast(state.useWalletCredit ? '$15.00 AirPark Credit applied' : 'Wallet credit removed');
+}
+
+function applyCheckoutPromo() {
+  const code = (document.getElementById('coPromoInput').value || '').trim().toUpperCase();
+  if (code === 'SPRING8' || code === 'VALET10') {
+    state.promo = { code, value: code === 'VALET10' ? 10 : 8 };
+    renderCheckout();
+    showToast(`${code} applied!`);
+  } else {
+    showToast('Try code SPRING8 for $8 off');
+  }
+}
+
+function openAddPaymentSheet(tab = 'card') {
+  openSheet(`
+    <div class="sheet-handle"></div>
+    <div class="sec-h" style="margin-bottom:10px;">Add Payment Method</div>
+    <div class="mtab-row">
+      <button class="mtab ${tab==='card'?'on':''}" onclick="openAddPaymentSheet('card')">Card</button>
+      <button class="mtab ${tab==='bank'?'on':''}" onclick="openAddPaymentSheet('bank')">Net Banking</button>
+      <button class="mtab ${tab==='wallet'?'on':''}" onclick="openAddPaymentSheet('wallet')">Wallet</button>
+    </div>
+    ${tab==='card' ? `
+      <div style="display:flex;flex-direction:column;gap:9px;">
+        <input class="ifield" id="npCard" placeholder="Card Number (e.g. 4242 •••• •••• 8812)"/>
+        <div class="row"><input class="ifield f1" placeholder="MM / YY"/><input class="ifield f1" placeholder="CVC"/></div>
+        <button class="btn btn-navy" onclick="savePaymentMethod('card')">Save Card</button>
+      </div>` : tab==='bank' ? `
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        ${['Chase Instant Pay','Bank of America','Wells Fargo Online','Citi Net Banking'].map(b => `
+          <div class="pay-opt" style="margin:0;" onclick="savePaymentMethod('bank','${b}')">
+            <div style="font-size:13px;font-weight:700;flex:1;">${b}</div>
+            <span class="badge badge-blue">Link</span>
+          </div>`).join('')}
+      </div>` : `
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        ${['Venmo','Cash App Pay','Amazon Pay'].map(w => `
+          <div class="pay-opt" style="margin:0;" onclick="savePaymentMethod('wallet','${w}')">
+            <div style="font-size:13px;font-weight:700;flex:1;">${w}</div>
+            <span class="badge badge-blue">Connect</span>
+          </div>`).join('')}
+      </div>`}
+  `);
+}
+
+function savePaymentMethod(type, name) {
+  const id = 'pm_' + Date.now();
+  if (type === 'card') {
+    const raw = (document.getElementById('npCard').value || '8812').replace(/\D/g,'');
+    const last4 = raw.slice(-4) || '8812';
+    state.paymentMethods.push({ id, type:'card', label:`Mastercard •••• ${last4}`, sub:'Saved card', code:'MC', bg:'#1E293B', fg:'#fff' });
+  } else if (type === 'bank') {
+    state.paymentMethods.push({ id, type:'bank', label:name, sub:'Instant Net Banking', code:'BANK', bg:'#EFF6FF', fg:'#2563EB' });
+  } else {
+    state.paymentMethods.push({ id, type:'wallet', label:name, sub:'Connected digital wallet', code:'PAY', bg:'#0F2040', fg:'#fff' });
+  }
+  state.selectedPayId = id;
+  closeSheet();
+  renderCheckout();
+  showToast('Payment method added & selected');
+}
+
+function completeBooking() {
+  const { lot, opt, total } = getPricing();
+  const veh = state.vehicles.find(v => v.id === state.selectedVehId) || state.vehicles[0];
+  const code = (state.airport.match(/\(([A-Z]+)\)/) || [,'LAX'])[1];
+
+  state.trackerValet = opt.valet;
+  state.trackerStage = 1;
+  state.retrievalArrived = false;
+  state.shuttleRequested = false;
+
+  state.trips.unshift({
+    ref:'APC-2026-' + Math.floor(1000 + Math.random()*8999),
+    lot:lot.name, airport:code, type:opt.name, isValet:opt.valet,
+    dates:`${state.inDate} – ${state.outDate}`, veh:`${veh.make} ${veh.model} · ${veh.plate}`,
+    total:`$${total.toFixed(2)}`, status:'Active', past:false, img:lot.img
+  });
+
+  document.getElementById('homeTripTitle').textContent = `${code} ${opt.name}`;
+  document.getElementById('homeTripSub').textContent = `${lot.name} · ${veh.make} ${veh.model}`;
+  document.getElementById('confSubtitle').textContent = `Parking confirmed at ${lot.name}.`;
+  document.getElementById('confLot').textContent = `${lot.name} · ${code}`;
+  document.getElementById('confType').textContent = opt.name;
+  document.getElementById('confDates').textContent = `${state.inDate} – ${state.outDate}`;
+  document.getElementById('confVeh').textContent = `${veh.make} ${veh.model} · ${veh.plate}`;
+  document.getElementById('confTotal').textContent = `$${total.toFixed(2)}`;
+  document.getElementById('confValetCard').style.display = opt.valet ? 'block' : 'none';
+
+  showScreen('confirmed');
+}
+
+// ══════════════════════════════════════════════
+// DAY-OF-TRAVEL LIVE GUIDE (BOTH FLOWS)
+// ══════════════════════════════════════════════
+function setTrackerStage(s) { state.trackerStage = s; renderTracker(); }
+
+function renderTracker() {
+  const isValet = state.trackerValet;
+  const veh = state.vehicles.find(v => v.id === state.selectedVehId) || state.vehicles[0];
+  document.getElementById('trkModeBadge').textContent = isValet ? 'Curbside Valet' : 'Self-Park';
+  document.getElementById('trkModeBadge').className = 'badge ' + (isValet ? 'badge-amber-solid' : 'badge-blue');
+  document.getElementById('trkSub').textContent = isValet ? `LAX Terminal 1 · ${veh.make} ${veh.model}` : `Airport Center Garage · ${veh.make} ${veh.model}`;
+
+  const stages = isValet
+    ? ['1. En Route','2. Handover','3. Parked','4. Pickup']
+    : ['1. Navigate','2. Gate Pass','3. Spot & Shuttle','4. Exit Pass'];
+
+  document.getElementById('trkStageBar').style.display = state.trackerStage === 5 ? 'none' : 'flex';
+  document.getElementById('trkStageBar').innerHTML = stages.map((lbl, idx) => {
+    const n = idx + 1;
+    const cls = state.trackerStage === n ? 'curr' : (state.trackerStage > n ? 'done' : '');
+    return `<div class="st-pill ${cls}" onclick="setTrackerStage(${n})">${lbl}</div>`;
+  }).join('');
+
+  const body = document.getElementById('trkBody');
+  if (state.trackerStage === 5) {
+    renderTripCompleted(body, veh, isValet);
+  } else if (isValet) {
+    renderValetStage(body, veh);
+  } else {
+    renderSelfParkStage(body, veh);
+  }
+}
+
+function renderValetStage(body, veh) {
+  const s = state.trackerStage;
+  if (s === 1) {
+    body.innerHTML = `
+      <div class="live-map">
+        <svg style="position:absolute;inset:0;width:100%;height:100%;" viewBox="0 0 390 180" preserveAspectRatio="none">
+          <rect width="390" height="180" fill="#E6EEF8"/>
+          <path d="M0 112 H390 M165 0 V180" stroke="#C8D7EA" stroke-width="18"/>
+          <rect x="20" y="52" width="110" height="56" rx="8" fill="#B5C9E2"/>
+          <text x="75" y="78" text-anchor="middle" fill="#1B3461" font-size="11" font-weight="800" font-family="Plus Jakarta Sans">Terminal 1</text>
+          <text x="75" y="93" text-anchor="middle" fill="#475569" font-size="9.5" font-weight="600" font-family="Plus Jakarta Sans">Departures</text>
+          <polyline class="route-anim" points="48,148 48,112 165,112 165,46 310,46" fill="none" stroke="#2563EB" stroke-width="4.5" stroke-linecap="round"/>
+        </svg>
+        <div class="user-pulse" style="position:absolute;left:38px;bottom:22px;width:22px;height:22px;border-radius:50%;background:var(--blue);border:3px solid #fff;"></div>
+        <div style="position:absolute;right:38px;top:16px;background:var(--amber);color:var(--navy);font-size:10px;font-weight:800;padding:4px 9px;border-radius:100px;box-shadow:0 3px 10px rgba(0,0,0,.2);">Zone C · Pillar C-12</div>
+        <div style="position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:#fff;padding:5px 13px;border-radius:100px;box-shadow:var(--sh);font-size:11.5px;font-weight:800;color:var(--title);">4 min · 0.3 mi away</div>
+      </div>
+      <div style="padding:14px 16px 24px;display:flex;flex-direction:column;gap:11px;">
+        <div class="card" style="padding:11px 13px;display:flex;align-items:center;gap:10px;">
+          <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&q=80" style="width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid var(--amber);" onerror="this.style.display='none'"/>
+          <div class="col f1"><div style="font-size:13px;font-weight:800;">John K. · Waiting at C-12</div><div style="font-size:11px;color:var(--muted);">Green AirPark Vest · ID #402</div></div>
+          <button class="btn btn-outline btn-sm" style="padding:7px 10px;" onclick="showToast('Calling John K. (Masked Line)...')">Call</button>
+          <button class="btn btn-outline btn-sm" style="padding:7px 10px;" onclick="showToast('Opened chat with John K.')">Chat</button>
+        </div>
+        <div class="card" style="padding:13px 14px;">
+          <div style="font-size:13px;font-weight:800;margin-bottom:8px;">Drop-off Directions</div>
+          <div class="row" style="padding:7px 0;border-bottom:1px solid var(--border);font-size:12.5px;"><span class="badge badge-navy">1</span><span>Follow signs to <strong>Terminal 1 – Departures</strong></span></div>
+          <div class="row" style="padding:7px 0;border-bottom:1px solid var(--border);font-size:12.5px;"><span class="badge badge-navy">2</span><span>Keep right toward <strong>Curbside Drop-off – Zone C</strong></span></div>
+          <div class="row" style="padding:7px 0 0;font-size:12.5px;"><span class="badge badge-navy">3</span><span>Pull up to <strong>Pillar C-12</strong> — John is in the green vest</span></div>
+        </div>
+        <button class="btn btn-amber" onclick="setTrackerStage(2)">I've Arrived at Zone C</button>
+      </div>`;
+  } else if (s === 2) {
+    body.innerHTML = `
+      <div style="padding:16px;display:flex;flex-direction:column;gap:12px;">
+        <div style="background:var(--success-light);border:1px solid #A7F3D0;border-radius:12px;padding:10px 13px;color:#065F46;font-size:12.5px;font-weight:700;">John K. is meeting you at your ${veh.make} ${veh.model} (${veh.plate})</div>
+        <div class="card" style="padding:18px;text-align:center;">
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted);">Digital Valet Handover Ticket</div>
+          <div style="width:146px;height:146px;margin:12px auto;padding:10px;border:2px solid var(--navy);border-radius:14px;">
+            <svg viewBox="0 0 100 100" width="100%" height="100%" fill="#0F2040">
+              <rect x="4" y="4" width="28" height="28" rx="4" fill="none" stroke="#0F2040" stroke-width="6"/><rect x="12" y="12" width="12" height="12"/>
+              <rect x="68" y="4" width="28" height="28" rx="4" fill="none" stroke="#0F2040" stroke-width="6"/><rect x="76" y="12" width="12" height="12"/>
+              <rect x="4" y="68" width="28" height="28" rx="4" fill="none" stroke="#0F2040" stroke-width="6"/><rect x="12" y="76" width="12" height="12"/>
+              <rect x="42" y="8" width="10" height="10"/><rect x="42" y="42" width="16" height="16"/><rect x="66" y="66" width="26" height="12"/><rect x="42" y="80" width="18" height="12"/>
+            </svg>
+          </div>
+          <div style="font-size:11.5px;color:var(--muted);">4-Digit Security PIN</div>
+          <div style="font-size:28px;font-weight:800;letter-spacing:8px;color:var(--navy);margin:4px 0 10px;">4829</div>
+          <span class="badge badge-blue">4-Point Exterior Inspection Logged</span>
+        </div>
+        <button class="btn btn-navy" onclick="setTrackerStage(3);showToast('Keys handed over · Car en route to Garage A');">Confirm Key Handoff</button>
+      </div>`;
+  } else if (s === 3) {
+    const bays = state.garageLevel === 'L4' ? [37,38,39,40,41,42,43,44,45,46,47,48] : [21,22,23,24,25,26,27,28,29,30,31,32];
+    body.innerHTML = `
+      <div style="padding:14px 16px 24px;display:flex;flex-direction:column;gap:12px;">
+        <div class="garage-wrap">
+          <div class="row-sb" style="margin-bottom:8px;"><div style="font-size:13px;font-weight:800;">Garage A Floor Plan</div><span class="badge badge-blue">Spot 42 · Level 4</span></div>
+          <div class="lvl-tabs">
+            ${['L3','L4','L5'].map(l => `<button class="lvl-btn ${state.garageLevel===l?'on':''}" onclick="state.garageLevel='${l}';renderTracker();">${l}${l==='L4'?' · Your Car':''}</button>`).join('')}
+          </div>
+          <div class="bay-grid">${bays.map(b => `<div class="bay ${b===42&&state.garageLevel==='L4'?'mine':(b%3===0?'free':'')}">${b}</div>`).join('')}</div>
+        </div>
+        <div class="card" style="padding:13px;">
+          <div style="font-size:12.5px;font-weight:800;margin-bottom:11px;">Live Valet Status</div>
+          <div class="tl-steps">
+            <div class="tl-step"><div class="tl-dot done">✓</div><div class="tl-lbl on">Arrived</div><div class="tl-conn done"></div></div>
+            <div class="tl-step"><div class="tl-dot done">✓</div><div class="tl-lbl on">Keys<br>Handed</div><div class="tl-conn done"></div></div>
+            <div class="tl-step"><div class="tl-dot done">✓</div><div class="tl-lbl on">Parked<br>Safely</div><div class="tl-conn"></div></div>
+            <div class="tl-step"><div class="tl-dot curr">4</div><div class="tl-lbl on">Ready for<br>Pickup</div></div>
+          </div>
+        </div>
+        <div class="card" style="padding:13px;border-color:var(--blue);background:#F8FAFF;">
+          <div style="font-size:12px;font-weight:700;color:var(--success);margin-bottom:3px;">✓ Car Parked & Monitored 24/7</div>
+          <div style="font-size:16px;font-weight:800;color:var(--navy);">Garage A · Level 4 · Spot 42</div>
+          <div style="font-size:11.5px;color:var(--muted);margin-top:3px;">Checked in 11:42 AM by John K.</div>
+        </div>
+        <button class="btn btn-amber" onclick="state.retrievalArrived=false;setTrackerStage(4);showToast('Valet dispatched · ETA 8 min');">Request My Car</button>
+      </div>`;
+  } else {
+    body.innerHTML = `
+      <div class="live-map">
+        <svg style="position:absolute;inset:0;width:100%;height:100%;" viewBox="0 0 390 180" preserveAspectRatio="none">
+          <rect width="390" height="180" fill="#E6EEF8"/>
+          <path d="M0 112 H390 M165 0 V180" stroke="#C8D7EA" stroke-width="18"/>
+          <rect x="245" y="45" width="120" height="58" rx="8" fill="#B5C9E2"/>
+          <text x="305" y="73" text-anchor="middle" fill="#1B3461" font-size="11" font-weight="800" font-family="Plus Jakarta Sans">Terminal 1</text>
+          <text x="305" y="88" text-anchor="middle" fill="#475569" font-size="9.5" font-weight="600" font-family="Plus Jakarta Sans">Arrivals · Zone C</text>
+          <polyline class="route-anim" points="48,112 165,112 165,74 245,74" fill="none" stroke="#F59E0B" stroke-width="4.5" stroke-linecap="round"/>
+        </svg>
+        <div style="position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:#fff;padding:5px 14px;border-radius:100px;box-shadow:var(--sh);font-size:11.5px;font-weight:800;color:var(--title);">
+          ${state.retrievalArrived ? 'Waiting at Arrivals · Pillar C-12' : '~8 min ETA · John K. driving'}
+        </div>
+      </div>
+      <div style="padding:14px 16px 24px;display:flex;flex-direction:column;gap:12px;">
+        ${state.retrievalArrived ? `
+          <div style="background:var(--success);color:#fff;border-radius:14px;padding:14px;">
+            <div style="font-size:15px;font-weight:800;">Your Car Has Arrived at Zone C!</div>
+            <div style="font-size:12px;opacity:.92;margin-top:2px;">John K. is waiting by Pillar C-12 with your ${veh.make} ${veh.model}.</div>
+          </div>
+          <button class="btn btn-navy" onclick="setTrackerStage(5)">Confirm Pickup & Complete Trip</button>
+        ` : `
+          <div class="card" style="padding:14px;">
+            <div style="font-size:14px;font-weight:800;">Bringing Your Car to Terminal 1</div>
+            <div style="font-size:12px;color:var(--body);margin-top:3px;">Pickup Location: <strong>Arrivals · Zone C, Pillar C-12</strong></div>
+          </div>
+          <button class="btn btn-outline" onclick="state.retrievalArrived=true;renderTracker();showToast('John K. arrived at Zone C!');">Simulate: Car Arrived at Curb</button>
+        `}
+      </div>`;
+  }
+}
+
+function renderSelfParkStage(body, veh) {
+  const s = state.trackerStage;
+  if (s === 1) {
+    body.innerHTML = `
+      <div style="padding:16px;display:flex;flex-direction:column;gap:12px;">
+        <div class="card" style="padding:14px;">
+          <div class="sec-h" style="margin-bottom:6px;">Navigate to Garage Entrance</div>
+          <div style="font-size:12.5px;color:var(--body);line-height:1.5;">Drive to <strong>6151 W. Century Blvd</strong>. Follow signs for Pre-Booked Self-Park QR Entry Lane.</div>
+        </div>
+        <button class="btn btn-navy" onclick="setTrackerStage(2)">I've Arrived at Garage</button>
+      </div>`;
+  } else if (s === 2) {
+    body.innerHTML = `
+      <div style="padding:16px;display:flex;flex-direction:column;gap:12px;text-align:center;">
+        <div class="card" style="padding:18px;">
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted);">QR Entry Gate Pass</div>
+          <div style="width:146px;height:146px;margin:14px auto;border:2px solid var(--navy);border-radius:14px;padding:10px;">
+            <svg viewBox="0 0 100 100" width="100%" height="100%" fill="#0F2040"><rect x="6" y="6" width="26" height="26" rx="3"/><rect x="68" y="6" width="26" height="26" rx="3"/><rect x="6" y="68" width="26" height="26" rx="3"/><rect x="42" y="42" width="16" height="16"/><rect x="68" y="68" width="26" height="26" rx="3"/></svg>
+          </div>
+          <div style="font-size:13px;font-weight:700;">Scan at Entry Kiosk to Raise Barrier</div>
+        </div>
+        <button class="btn btn-navy" onclick="setTrackerStage(3);showToast('Barrier opened · Welcome!');">Barrier Opened · Park Car</button>
+      </div>`;
+  } else if (s === 3) {
+    body.innerHTML = `
+      <div style="padding:16px;display:flex;flex-direction:column;gap:12px;">
+        <div class="card" style="padding:14px;">
+          <div class="row-sb" style="margin-bottom:8px;"><div class="sec-h">Saved Parking Spot</div><span class="badge badge-blue">Level 2 · ${state.savedSelfSpot}</span></div>
+          <div style="display:flex;gap:6px;margin-bottom:10px;">
+            ${['B-14','B-18','C-04','C-12'].map(sp => `<button class="lvl-btn ${state.savedSelfSpot===sp?'on':''}" onclick="state.savedSelfSpot='${sp}';renderTracker();showToast('Spot ${sp} pinned');">${sp}</button>`).join('')}
+          </div>
+          <input class="ifield" placeholder="Optional pillar note (e.g. Near Elevator B)" style="padding:8px 10px;font-size:12px;margin-bottom:6px;"/>
+          <div style="font-size:11px;color:var(--muted);">Pinned for ${veh.make} ${veh.model} · ${veh.plate}</div>
+        </div>
+
+        <div class="card" style="padding:14px;background:#EFF6FF;border-color:#BFDBFE;">
+          <div class="row-sb"><span style="font-size:13.5px;font-weight:800;color:var(--navy);">Live Free Shuttle #4</span><span class="badge badge-green">3 min away</span></div>
+          <div style="font-size:12px;color:var(--body);margin:4px 0 10px;">Boarding at Lobby A → Terminal 1 Departures</div>
+          <div class="row-sb" style="padding-top:8px;border-top:1px solid #BFDBFE;">
+            <span style="font-size:12px;font-weight:700;color:var(--navy);">Request Return Shuttle</span>
+            <button class="switch ${state.shuttleRequested?'on':''}" onclick="state.shuttleRequested=!state.shuttleRequested;renderTracker();showToast(state.shuttleRequested?'Return shuttle notified':'Shuttle request cancelled');"></button>
+          </div>
+        </div>
+
+        <button class="btn btn-navy" onclick="setTrackerStage(4)">Ready to Leave · Show Exit Gate Pass</button>
+      </div>`;
+  } else {
+    body.innerHTML = `
+      <div style="padding:16px;display:flex;flex-direction:column;gap:12px;text-align:center;">
+        <div class="card" style="padding:18px;">
+          <span class="badge badge-green" style="margin-bottom:8px;">Paid in Full · $0.00 Due</span>
+          <div style="font-size:15px;font-weight:800;color:var(--navy);">QR Exit Gate Pass</div>
+          <div style="width:150px;height:150px;margin:14px auto;border:2px solid var(--success);border-radius:14px;padding:10px;">
+            <svg viewBox="0 0 100 100" width="100%" height="100%" fill="#0F2040"><rect x="6" y="6" width="26" height="26" rx="3"/><rect x="68" y="6" width="26" height="26" rx="3"/><rect x="6" y="68" width="26" height="26" rx="3"/><rect x="42" y="18" width="16" height="16"/><rect x="42" y="46" width="16" height="16"/><rect x="68" y="68" width="26" height="26" rx="3"/></svg>
+          </div>
+          <div style="font-size:12px;color:var(--muted);">Scan at Exit Barrier · ${veh.make} ${veh.model} (${veh.plate})</div>
+        </div>
+        <button class="btn btn-success" onclick="setTrackerStage(5);showToast('Exit barrier opened · Safe travels!');">Scan at Exit Barrier & Complete Trip</button>
+      </div>`;
+  }
+}
+
+function renderTripCompleted(body, veh, isValet) {
+  body.innerHTML = `
+    <div style="padding:20px 16px 28px;display:flex;flex-direction:column;gap:14px;text-align:center;">
+      <div style="width:62px;height:62px;border-radius:50%;background:var(--success-light);color:var(--success);margin:4px auto 0;display:flex;align-items:center;justify-content:center;">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <div>
+        <div style="font-size:20px;font-weight:800;color:var(--navy);">Trip Completed!</div>
+        <div style="font-size:12.5px;color:var(--muted);margin-top:3px;">Thanks for parking with AirPark.</div>
+      </div>
+
+      <div class="card" style="padding:14px;text-align:left;">
+        <div class="row-sb" style="padding:5px 0;border-bottom:1px solid var(--border);font-size:12.5px;"><span style="color:var(--muted);">Service</span><strong>${isValet?'Curbside Valet':'Self-Park'}</strong></div>
+        <div class="row-sb" style="padding:5px 0;border-bottom:1px solid var(--border);font-size:12.5px;"><span style="color:var(--muted);">Duration</span><strong>${state.days} Days (${state.inDate} – ${state.outDate})</strong></div>
+        <div class="row-sb" style="padding:5px 0;font-size:12.5px;"><span style="color:var(--muted);">Vehicle</span><strong>${veh.make} ${veh.model} · ${veh.plate}</strong></div>
+      </div>
+
+      <div class="card" style="padding:14px;">
+        <div style="font-size:13px;font-weight:700;margin-bottom:6px;">${isValet?'Rate Your Valet (John K.)':'Rate Airport Center Garage'}</div>
+        <div style="font-size:28px;color:var(--amber);letter-spacing:6px;cursor:pointer;" onclick="showToast('Thanks for your 5-star rating!')">★★★★★</div>
+      </div>
+
+      <button class="btn btn-outline" onclick="showToast('Digital receipt PDF downloaded')">Download Digital Receipt</button>
+      <button class="btn btn-navy" onclick="state.trackerStage=1;switchTab('home');">Done · Back to Home</button>
+    </div>`;
+}
+
+// ══════════════════════════════════════════════
+// TRIPS TAB (WITH FACILITY HEADER IMAGES)
+// ══════════════════════════════════════════════
+function renderTrips(mode) {
+  document.getElementById('trTabUp').style.background = mode === 'upcoming' ? 'var(--navy)' : 'transparent';
+  document.getElementById('trTabUp').style.color = mode === 'upcoming' ? '#fff' : 'var(--body)';
+  document.getElementById('trTabPast').style.background = mode === 'past' ? 'var(--navy)' : 'transparent';
+  document.getElementById('trTabPast').style.color = mode === 'past' ? '#fff' : 'var(--body)';
+
+  const list = state.trips.filter(t => mode === 'past' ? t.past : !t.past);
+  document.getElementById('tripsList').innerHTML = list.map(t => `
+    <div class="card" style="overflow:hidden;margin-bottom:12px;">
+      <div class="trip-img-head">
+        <img src="${t.img}" alt="${t.lot}" onerror="this.style.display='none'"/>
+        <div class="trip-img-grad"></div>
+        <div class="row-sb" style="position:absolute;top:10px;left:12px;right:12px;z-index:2;">
+          <span style="font-size:10.5px;font-weight:700;color:#fff;background:rgba(15,32,64,.65);backdrop-filter:blur(6px);padding:3px 9px;border-radius:100px;border:1px solid rgba(255,255,255,.15);">${t.ref}</span>
+          <span class="badge ${t.past?'badge-gray':'badge-green'}">${t.status}</span>
+        </div>
+        <div style="position:absolute;bottom:10px;left:12px;right:12px;z-index:2;display:flex;align-items:center;justify-content:space-between;">
+          <span class="badge ${t.isValet?'badge-amber-solid':'badge-blue'}" style="font-size:10px;">${t.type}</span>
+          <span style="font-size:13px;font-weight:800;color:#fff;">${t.total}</span>
+        </div>
+      </div>
+      <div style="padding:13px;">
+        <div style="font-size:15px;font-weight:800;color:var(--title);">${t.lot} · ${t.airport}</div>
+        <div style="font-size:12px;color:var(--body);margin-top:2px;">${t.dates}</div>
+        <div style="font-size:11.5px;color:var(--muted);margin:3px 0 11px;">${t.veh}</div>
+        ${t.past
+          ? `<div class="row"><button class="btn btn-outline btn-sm f1" onclick="executeSearch()">Quick Rebook</button><button class="btn btn-outline btn-sm f1" onclick="showToast('Receipt downloaded')">Receipt</button></div>`
+          : `<button class="btn btn-navy btn-sm" style="width:100%;" onclick="state.trackerValet=${t.isValet};state.trackerStage=1;openLivePass();">Open Live Pass</button>`}
+      </div>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════════
+// SAVED VEHICLES TAB
+// ══════════════════════════════════════════════
+function renderSavedVehicles() {
+  document.getElementById('vehiclesList').innerHTML = state.vehicles.map(v => {
+    const isSel = v.id === state.selectedVehId;
+    return `
+      <div class="card" style="padding:14px;margin-bottom:10px;${isSel?'border-color:var(--blue);background:#F8FAFF;':''}">
+        <div class="row" style="gap:12px;">
+          <div style="width:46px;height:40px;border-radius:10px;background:${isSel?'var(--blue-light)':'var(--navy-light)'};color:${isSel?'var(--blue)':'var(--navy)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
+          </div>
+          <div class="col f1">
+            <div class="row" style="gap:6px;">
+              <span style="font-size:14.5px;font-weight:800;">${v.make} ${v.model}</span>
+              ${isSel ? '<span class="badge badge-blue" style="font-size:10px;">Default</span>' : ''}
+            </div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;">${v.color} · Plate <strong>${v.plate}</strong></div>
+          </div>
+          ${isSel
+            ? `<span class="badge badge-green">Active</span>`
+            : `<button class="btn btn-outline btn-sm" style="padding:7px 11px;font-size:11.5px;" onclick="state.selectedVehId=${v.id};renderSavedVehicles();renderCheckout();showToast('${v.make} ${v.model} set as default');">Use</button>`}
+        </div>
+      </div>`;
+  }).join('') + `
+    <button class="btn btn-outline" style="margin-top:4px;" onclick="openAddVehicleSheet()">+ Add New Vehicle</button>`;
+}
+
+// ══════════════════════════════════════════════
+// REDESIGNED PROFILE HUB
+// ══════════════════════════════════════════════
+function renderProfile() {
+  document.getElementById('profName').textContent = state.user.name;
+  document.getElementById('profPhone').textContent = state.user.phone;
+
+  const items = [
+    { ic:'<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>', title:'My Vehicles', meta:`${state.vehicles.length} saved`, fn:"switchTab('vehicles')" },
+    { ic:'<path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/>', title:'Payment & Wallet', meta:`$${state.walletBalance.toFixed(2)} credit`, fn:'openAddPaymentSheet()' },
+    { ic:'<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>', title:'AirPark Plus', badge:'Save 15%', fn:'openPlusSheet()' },
+    { ic:'<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>', title:'Saved Airports & Terminals', meta:'LAX, SFO, JFK', fn:'openSavedAirportsSheet()' },
+    { ic:'<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>', title:'Flight Sync & Delay Protection', meta:state.user.flightSync?'On':'Off', fn:'openFlightSyncSheet()' },
+    { ic:'<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>', title:'Promo Codes & Referrals', meta:'SPRING8', fn:'openPromoSheet()' },
+    { ic:'<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>', title:'Help & 24/7 Valet Support', meta:'', fn:'openSupportSheet()' },
+    { ic:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>', title:'Notifications & Settings', meta:'', fn:'openSettingsSheet()' }
+  ];
+
+  document.getElementById('profileMenu').innerHTML = items.map(it => `
+    <div class="pm-row" onclick="${it.fn}">
+      <div class="pm-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${it.ic}</svg></div>
+      <div class="pm-title">${it.title}</div>
+      ${it.badge ? `<span class="badge badge-amber" style="font-size:10px;">${it.badge}</span>` : `<span class="pm-meta">${it.meta}</span>`}
+      <svg class="pm-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════════
+// SHEETS & MODALS
+// ══════════════════════════════════════════════
+function openEditProfileSheet() {
+  openSheet(`
+    <div class="sheet-handle"></div>
+    <div class="sec-h" style="margin-bottom:12px;">Edit Profile</div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <input class="ifield" id="epName" value="${state.user.name}" placeholder="Full Name"/>
+      <input class="ifield" id="epPhone" value="${state.user.phone}" placeholder="Phone Number"/>
+      <button class="btn btn-navy" onclick="state.user.name=document.getElementById('epName').value||state.user.name;state.user.phone=document.getElementById('epPhone').value||state.user.phone;closeSheet();renderProfile();renderCheckout();showToast('Profile saved');">Save Changes</button>
+    </div>
+  `);
+}
+
+function openSwitchVehicleSheet() {
+  openSheet(`
+    <div class="sheet-handle"></div>
+    <div class="row-sb" style="margin-bottom:12px;">
+      <div class="sec-h">My Vehicles</div>
+      <button style="border:none;background:none;color:var(--blue);font-size:12px;font-weight:700;cursor:pointer;" onclick="openAddVehicleSheet()">+ Add New</button>
+    </div>
+    ${state.vehicles.map(v => `
+      <div class="pay-opt ${v.id===state.selectedVehId?'on':''}" onclick="state.selectedVehId=${v.id};closeSheet();renderCheckout();renderSavedVehicles();renderProfile();showToast('Selected ${v.make} ${v.model}');">
+        <div class="col f1"><div style="font-size:13.5px;font-weight:700;">${v.make} ${v.model}</div><div style="font-size:11.5px;color:var(--muted);">${v.color} · ${v.plate}</div></div>
+        ${v.id===state.selectedVehId?'<span class="badge badge-blue">Active</span>':''}
+      </div>`).join('')}
+  `);
+}
+
+function openAddVehicleSheet() {
+  openSheet(`
+    <div class="sheet-handle"></div>
+    <div class="sec-h" style="margin-bottom:12px;">Add New Vehicle</div>
+    <div style="display:flex;flex-direction:column;gap:9px;">
+      <input class="ifield" id="nvMake" placeholder="Make (e.g. Honda)"/>
+      <input class="ifield" id="nvModel" placeholder="Model (e.g. Accord)"/>
+      <input class="ifield" id="nvColor" placeholder="Color (e.g. Black)"/>
+      <input class="ifield" id="nvPlate" placeholder="License Plate (e.g. 9XYZ123)"/>
+      <button class="btn btn-navy" onclick="saveNewVehicle()">Save & Select Vehicle</button>
+    </div>
+  `);
+}
+function saveNewVehicle() {
+  const make = document.getElementById('nvMake').value.trim() || 'Honda';
+  const model = document.getElementById('nvModel').value.trim() || 'Accord';
+  const color = document.getElementById('nvColor').value.trim() || 'Black';
+  const plate = document.getElementById('nvPlate').value.trim().toUpperCase() || '9XYZ123';
+  const id = Date.now();
+  state.vehicles.push({ id, make, model, color, plate });
+  state.selectedVehId = id;
+  closeSheet(); renderCheckout(); renderSavedVehicles(); renderProfile();
+  showToast(`${make} ${model} added & selected`);
+}
+
+function openPlusSheet() {
+  openSheet(`<div class="sheet-handle"></div><span class="badge badge-amber-solid" style="margin-bottom:8px;">AIRPARK PLUS</span><div class="sec-h" style="margin-bottom:4px;">Save 15% on Every Airport Trip</div><div class="sec-sub" style="margin-bottom:14px;">Priority Curbside Valet lanes, free 2-hour flight delay grace period, and zero booking fees.</div><button class="btn btn-amber" onclick="closeSheet();showToast('AirPark Plus 30-day free trial activated!');">Start 30-Day Free Trial</button>`);
+}
+function openSavedAirportsSheet() {
+  openSheet(`<div class="sheet-handle"></div><div class="sec-h" style="margin-bottom:12px;">Saved Airports & Terminals</div>${AIRPORTS.slice(0,3).map(a=>`<div class="pay-opt" onclick="closeSheet();quickAirport('${a.city.split(',')[0]} (${a.code})')"><div class="ac-code">${a.code}</div><div class="col f1"><div style="font-size:13px;font-weight:700;">${a.name}</div><div style="font-size:11px;color:var(--muted);">Preferred: Terminal 1</div></div></div>`).join('')}`);
+}
+function openFlightSyncSheet() {
+  openSheet(`<div class="sheet-handle"></div><div class="sec-h" style="margin-bottom:6px;">Flight Sync & Delay Protection</div><div class="sec-sub" style="margin-bottom:14px;">Automatically extends your parking window and notifies your valet if your return flight is delayed.</div><div class="row-sb card" style="padding:13px;margin-bottom:14px;"><span style="font-size:13px;font-weight:700;">Auto-Sync Flights</span><button class="switch ${state.user.flightSync?'on':''}" onclick="state.user.flightSync=!state.user.flightSync;closeSheet();renderProfile();showToast('Flight Sync updated');"></button></div>`);
+}
+function openPromoSheet() {
+  openSheet(`<div class="sheet-handle"></div><div class="sec-h" style="margin-bottom:12px;">Promo Codes & Referrals</div><div class="card" style="padding:13px;margin-bottom:10px;"><div class="row-sb"><span class="badge badge-blue">SPRING8</span><button class="btn btn-navy btn-sm" onclick="state.promo={code:'SPRING8',value:8};closeSheet();showToast('SPRING8 applied to next checkout');">Apply</button></div><div style="font-size:13px;font-weight:700;margin-top:6px;">$8 Off Any Airport Parking</div></div><div class="card" style="padding:13px;"><div class="row-sb"><span class="badge badge-amber">VALET10</span><button class="btn btn-amber btn-sm" onclick="state.promo={code:'VALET10',value:10};closeSheet();showToast('VALET10 applied to next checkout');">Apply</button></div><div style="font-size:13px;font-weight:700;margin-top:6px;">$10 Off Curbside Valet</div></div>`);
+}
+function openSupportSheet() {
+  openSheet(`<div class="sheet-handle"></div><div class="sec-h" style="margin-bottom:6px;">24/7 Valet & Parking Support</div><div class="sec-sub" style="margin-bottom:14px;">Average response time under 60 seconds.</div><div style="display:flex;flex-direction:column;gap:9px;"><button class="btn btn-navy" onclick="closeSheet();showToast('Connected to live AirPark support');">Start Live Chat</button><button class="btn btn-outline" onclick="closeSheet();showToast('Calling 24/7 Valet Desk...');">Call Support Desk</button></div>`);
+}
+function openSettingsSheet() {
+  openSheet(`<div class="sheet-handle"></div><div class="sec-h" style="margin-bottom:12px;">Notifications & Settings</div><div class="row-sb" style="padding:10px 0;border-bottom:1px solid var(--border);"><span style="font-size:13px;font-weight:600;">Valet ETA Push Alerts</span><button class="switch on" onclick="this.classList.toggle('on')"></button></div><div class="row-sb" style="padding:10px 0;"><span style="font-size:13px;font-weight:600;">Email Receipts Automatically</span><button class="switch on" onclick="this.classList.toggle('on')"></button></div>`);
+}
+function openNotifications() {
+  openSheet(`<div class="sheet-handle"></div><div class="sec-h" style="margin-bottom:12px;">Notifications</div><div class="card" style="padding:12px;margin-bottom:8px;"><div style="font-size:12.5px;font-weight:700;">John K. assigned as your Valet</div><div style="font-size:11.5px;color:var(--muted);margin-top:2px;">Meet at LAX Terminal 1 · Zone C, Pillar C-12.</div></div>`);
+}
+
+function openSheet(html) { document.getElementById('sheetContent').innerHTML = html; document.getElementById('sheetBackdrop').classList.add('open'); }
+function closeSheet() { document.getElementById('sheetBackdrop').classList.remove('open'); }
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2300);
+}
+
+// Init
+renderResults();
+renderSavedVehicles();
+renderProfile();
+</script>
+</body>
+</html>
